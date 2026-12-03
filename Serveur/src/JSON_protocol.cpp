@@ -267,4 +267,4 @@ void JSONProtocol::check_timeouts() {
             broadcast(*session, error_reply(rid, ERR_TIMEOUT, "Temps ecoule : une vie en moins"));
     }
 }
-}
+
