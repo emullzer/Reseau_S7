@@ -62,3 +62,12 @@ bool Hangman::is_lost() const {
 bool Hangman::is_over() const {
     return is_won() || is_lost();
 }
+
+/**
+ *
+ * @return STATE si la partie est gagnée/en cours; LOSE si
+ */
+Outcome Hangman::lose_life() {
+    ++errors_;
+    return is_lost() ? Outcome::LOSE : Outcome::STATE;
+}

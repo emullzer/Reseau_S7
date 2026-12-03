@@ -79,16 +79,17 @@ void SessionManager::remove(const std::string& sid) {
 
 void SessionManager::remove_client(const std::shared_ptr<connexionClient>& client) {
     for (auto it = sessions_.begin(); it != sessions_.end(); ) {
+        GameSession& s = it->second;
         auto& clients = it->second.clients;
         clients.erase(std::remove(clients.begin(), clients.end(), client), clients.end());
-        if (clients.empty()) {
+        if (clients.empty() && s.game.is_over()) {
             it = sessions_.erase(it);
-        } else {
-            if (it->second.current_turn >= clients.size()) {
-                it->second.current_turn = 0;
-            }
-            ++it;
+            continue;
         }
+
+        if (!s.current_turn >= clients.size()) s.current_turn = 0;
+
+        ++it;
     }
 }
 
@@ -109,4 +110,11 @@ std::string SessionManager::generate_token() {
         }
     }
     return token;
+}
+
+std::vector<std::string> SessionManager::expired(Clock::time_point now) const {
+    std::vector<std::string> out;
+    for (const auto& [sid, s] : sessions_)
+        if (s.timer_on && now >= s.deadline) out.push_back(sid);
+    return out;
 }

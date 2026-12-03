@@ -11,6 +11,7 @@ constexpr const char* ERR_INVALID_LETTER  = "INVALID_LETTER";
 constexpr const char* ERR_INVALID_STATE   = "INVALID_STATE";
 constexpr const char* ERR_UNKNOWN_SESSION = "UNKOWN_SESSION";
 constexpr const char* ERR_ALREADY_USED    = "ALREADY_USED";
+constexpr const char* ERR_TIMEOUT         = "TIMEOUT";
 
 namespace {
 bool valid_request_id(const json& in) {
@@ -112,7 +113,11 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
     if (type == "NEW_GAME") {
         std::string name = str_field(payload, "player_name");
         std::string nsid = sessions_.create(sender, name);
-        sender->send_line(state_reply(rid, nsid, *sessions_.find(nsid)));
+        GameSession* session = sessions_.find(nsid);
+
+        session->last_rid = rid.get<int>();
+        session->start_timer();
+        sender->send_line(state_reply(rid, nsid, *session));
         return;
     }
     if (type == "CHAT") {
@@ -144,6 +149,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             return;
         }
         std::string code = sessions_.create_room(sender, name);
+        sessions_.find(code)->last_rid = rid.get<int>();
         sender->send_line(state_reply(rid, code, *sessions_.find(code)));
         return;
     }
@@ -159,6 +165,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             return;
         }
         GameSession* session = sessions_.find(code);
+        session->last_rid = rid.get<int>();
+        session->start_timer();
         broadcast(*session, state_reply(rid, code, *session));
         return;
     }
@@ -169,7 +177,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             sender->send_line(error_reply(rid, ERR_UNKNOWN_SESSION, "Session inconnue"));
             return;
         }
-
+        session->stop_timer();
         if (session->game.is_over())
             sessions_.remove(sid);
         return;
@@ -181,6 +189,9 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             sender->send_line(error_reply(rid, ERR_UNKNOWN_SESSION, "session inconnue"));
             return;
         }
+        session->last_rid = rid.get<int>();
+        session->start_timer();
+
         sender->send_line(state_reply(rid, sid, *session));
         return;
     }
@@ -227,9 +238,33 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             session->current_turn = (session->current_turn + 1) % session->clients.size();
         }
 
+        session->last_rid = rid.get<int>();
+        if (session->game.is_over()) session->stop_timer();
+        else session->start_timer();
+
         broadcast(*session, state_reply(rid, sid, *session));
         return;
     }
 
     sender->send_line(error_reply(rid, ERR_INVALID_MESSAGE, "type inconnu : " + type));
+}
+
+void JSONProtocol::check_timeouts() {
+    for (const std::string& sid : sessions_.expired(Clock::now())) {
+        GameSession* session = sessions_.find(sid);
+        if (!session) continue;
+
+        session->game.lose_life();
+        if (session->is_multiplayer && !session->clients.empty())
+            session->current_turn = (session->current_turn + 1) % session->clients.size();
+
+        if (session->game.is_over()) session->stop_timer();
+        else session->start_timer();
+
+        json rid = session->last_rid;
+        broadcast(*session, state_reply(rid, sid, *session));
+        if (!session->game.is_over())
+            broadcast(*session, error_reply(rid, ERR_TIMEOUT, "Temps ecoule : une vie en moins"));
+    }
+}
 }

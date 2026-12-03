@@ -49,6 +49,9 @@ public:
     /** Partie gagnee ou perdue. */
     bool is_over() const;
 
+    /** Temps écoulé --> Perdre une vie. **/
+    Outcome lose_life();
+
 
 private:
     bool all_found() const;
