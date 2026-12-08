@@ -157,9 +157,9 @@ public class SwingView implements GameView {
             hangmanPanel.setErrors(MAX_ATTEMPTS - remainingAttempts);
             chatInput.setEnabled(true);
             chatSendButton.setEnabled(true);
-            newGameButton.setEnabled(true);
-            createRoomButton.setEnabled(true);
-            joinRoomButton.setEnabled(true);
+            newGameButton.setEnabled(false);
+            createRoomButton.setEnabled(false);
+            joinRoomButton.setEnabled(false);
             resumeButton.setEnabled(false);
             refreshKeys();
             setStatus(" ", Color.DARK_GRAY);
@@ -201,6 +201,9 @@ public class SwingView implements GameView {
         SwingUtilities.invokeLater(() -> {
             playing = false;
             refreshKeys();
+            newGameButton.setEnabled(true);
+            createRoomButton.setEnabled(true);
+            joinRoomButton.setEnabled(true);
             timerLabel.setText("Temps : -");
             timerLabel.setForeground(Color.BLACK);
             if (word != null) {

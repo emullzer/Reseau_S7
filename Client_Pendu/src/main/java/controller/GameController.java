@@ -32,10 +32,14 @@ public class GameController implements ViewListener {
                 if (msg instanceof StateMessage state) {
                     String sid = state.getSessionId();
                     sessionIdRef.set(sid);
-                    if (sid.startsWith("S")) {
-                        view.setRoomInfo("Mode : Solo (" + sid + ")");
-                    } else {
+                    if (sid.length() == 4) {
                         view.setRoomInfo("Code Room : " + sid);
+                    } else {
+                        view.setRoomInfo("Mode : Solo");
+                    }
+                    // Afficher le timer s'il est présent dans le message STATE
+                    if (state.getRemainingSeconds().isPresent()) {
+                        view.showTimer(state.getRemainingSeconds().get());
                     }
                     switch (state.getState()) {
                         case IN_PROGRESS -> view.showState(
@@ -181,7 +185,7 @@ public class GameController implements ViewListener {
                     int reqId = requestCounter.getAndIncrement();
                     newClient.sendLine(codec.encode(new ResumeMessage(reqId, sessionId, playerName)));
                 } catch (Exception e) {
-                    view.showError( e.getMessage());
+                    view.showError(e.getMessage());
                 }
             }, "tcp-resume");
             resumeThread.setDaemon(true);

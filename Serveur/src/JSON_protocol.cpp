@@ -280,7 +280,15 @@ void JSONProtocol::tick() {
     for (const std::string& sid : sessions_.due_ticks(now)) {
         GameSession* session = sessions_.find(sid);
         if (!session) continue;
-        int rid = ++session->last_rid;
-        broadcast(*session, timer_reply(rid, sid, session->remaining_seconds(now)));
+
+        // Envoyer l'état complet du jeu à chaque tick du timer
+        // Cela inclut le mot, les lettres essayées, les essais restants, et le temps restant
+        json rid = session->last_rid;
+        json state_msg = json::parse(state_reply(rid, sid, *session));
+
+        // Ajouter le temps restant au payload STATE
+        state_msg["payload"]["timer"] = session->remaining_seconds(now);
+
+        broadcast(*session, state_msg.dump());
     }
 }

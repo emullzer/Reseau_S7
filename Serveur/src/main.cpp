@@ -25,12 +25,13 @@ int main() {
     printf("Serveur pendu en ecoute sur le port %s\n", PORT);
     fflush(stdout);
 
-    //thread qui tourne et vérifie toutes les 200ms si le temps est dépassé
+    //thread qui tourne et vérifie toutes les 200ms si le temps est dépassé et envoie les ticks
     std::thread([&protocol, &mtx]() {
         for (;;) {
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
             std::lock_guard<std::mutex> lock(mtx);
             protocol.check_timeouts();
+            protocol.tick();
         }
     }).detach();
 

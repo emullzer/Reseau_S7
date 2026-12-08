@@ -215,8 +215,13 @@ public class MessageCodec {
             revealedWord = text(payload, "revealed_word");
         }
 
+        Integer remainingSeconds = null;
+        if (payload.hasNonNull("timer")) {
+            remainingSeconds = payload.get("timer").asInt();
+        }
+
         return new StateMessage(requestId, sessionId, status, word,
-                triedLetters, remaining, revealedWord);
+                triedLetters, remaining, revealedWord, remainingSeconds);
     }
     private Message decodeChat(JsonNode root) throws ProtocolException {
         int requestId = integer(root, "request_id");

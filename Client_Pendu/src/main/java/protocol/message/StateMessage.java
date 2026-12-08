@@ -44,6 +44,10 @@ public class StateMessage implements Message {
      * Mot révélé présent uniquement si la partie est perdue
      */
     private final String revealedWord;
+    /**
+     * Temps restant en secondes (optionnel, envoyé par le serveur à chaque tick)
+     */
+    private final Integer remainingSeconds;
 
     /**
      * Constructeur complet de StateMessage
@@ -54,9 +58,10 @@ public class StateMessage implements Message {
      * @param triedLetters lettres déjà essayées
      * @param remainingAttempts nombre de tentatives restantes
      * @param revealedWord mot révélé, ou null s'il est absent
+     * @param remainingSeconds temps restant en secondes, ou null s'il est absent
      */
     public StateMessage(int requestId, String sessionId, MessageState state, String word,
-                        List<Character> triedLetters, int remainingAttempts, String revealedWord) {
+                        List<Character> triedLetters, int remainingAttempts, String revealedWord, Integer remainingSeconds) {
         if (requestId <= 0) {
             throw new IllegalArgumentException("requestId must be positive");
         }
@@ -78,6 +83,9 @@ public class StateMessage implements Message {
         if (revealedWord != null && revealedWord.isBlank()) {
             throw new IllegalArgumentException("revealedWord must not be blank");
         }
+        if (remainingSeconds != null && remainingSeconds < 0) {
+            throw new IllegalArgumentException("remainingSeconds must not be negative");
+        }
         this.requestId = requestId;
         this.sessionId = sessionId;
         this.state = state;
@@ -85,10 +93,11 @@ public class StateMessage implements Message {
         this.triedLetters = List.copyOf(triedLetters);
         this.remainingAttempts = remainingAttempts;
         this.revealedWord = revealedWord;
+        this.remainingSeconds = remainingSeconds;
     }
 
     /**
-     * Constructeur sans mot révélé
+     * Constructeur sans mot révélé ni timer
      * @param requestId identifiant de la requête
      * @param sessionId identifiant de la session
      * @param state statut du jeu
@@ -98,7 +107,22 @@ public class StateMessage implements Message {
      */
     public StateMessage(int requestId, String sessionId, MessageState state, String word,
                         List<Character> triedLetters, int remainingAttempts) {
-        this(requestId, sessionId, state, word, triedLetters, remainingAttempts, null);
+        this(requestId, sessionId, state, word, triedLetters, remainingAttempts, null, null);
+    }
+
+    /**
+     * Constructeur sans mot révélé mais avec timer
+     * @param requestId identifiant de la requête
+     * @param sessionId identifiant de la session
+     * @param state statut du jeu
+     * @param word mot masqué
+     * @param triedLetters lettres déjà essayées
+     * @param remainingAttempts nombre de tentatives restantes
+     * @param remainingSeconds temps restant en secondes
+     */
+    public StateMessage(int requestId, String sessionId, MessageState state, String word,
+                        List<Character> triedLetters, int remainingAttempts, Integer remainingSeconds) {
+        this(requestId, sessionId, state, word, triedLetters, remainingAttempts, null, remainingSeconds);
     }
 
     /**
@@ -149,6 +173,14 @@ public class StateMessage implements Message {
         return Optional.ofNullable(revealedWord);
     }
 
+    /**
+     * Retourne le temps restant en secondes
+     * @return le temps restant en secondes, ou Optional.empty() s'il est absent
+     */
+    public Optional<Integer> getRemainingSeconds() {
+        return Optional.ofNullable(remainingSeconds);
+    }
+
     @Override
     public MessageType getType() {
         return TYPE;
@@ -174,7 +206,8 @@ public class StateMessage implements Message {
                 && state == that.state
                 && Objects.equals(word, that.word)
                 && Objects.equals(triedLetters, that.triedLetters)
-                && Objects.equals(revealedWord, that.revealedWord);
+                && Objects.equals(revealedWord, that.revealedWord)
+                && Objects.equals(remainingSeconds, that.remainingSeconds);
     }
 
     /**
@@ -184,7 +217,7 @@ public class StateMessage implements Message {
     @Override
     public int hashCode() {
         return Objects.hash(requestId, sessionId, state, word, triedLetters,
-                remainingAttempts, revealedWord);
+                remainingAttempts, revealedWord, remainingSeconds);
     }
 
     /**
@@ -201,6 +234,7 @@ public class StateMessage implements Message {
                 ", triedLetters=" + triedLetters +
                 ", remainingAttempts=" + remainingAttempts +
                 ", revealedWord=" + revealedWord +
+                ", remainingSeconds=" + remainingSeconds +
                 '}';
     }
 }
