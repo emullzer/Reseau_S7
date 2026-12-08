@@ -82,7 +82,7 @@ public class ResumeMessage implements Message{
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         ResumeMessage that = (ResumeMessage) o;
-        return requestId == that.requestId && sessionId == that.sessionId && Objects.equals(playerName, that.playerName);
+        return requestId == that.requestId && Objects.equals(sessionId, that.sessionId) && Objects.equals(playerName, that.playerName);
     }
 
     /**

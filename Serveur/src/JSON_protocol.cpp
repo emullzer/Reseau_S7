@@ -2,6 +2,7 @@
 // Created by emeric on 04/11/2026.
 //
 #include "JSON_protocol.h"
+#include <algorithm>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -10,8 +11,9 @@ constexpr const char* ERR_INVALID_MESSAGE = "INVALID_MESSAGE";
 constexpr const char* ERR_INVALID_LETTER  = "INVALID_LETTER";
 constexpr const char* ERR_INVALID_STATE   = "INVALID_STATE";
 constexpr const char* ERR_UNKNOWN_SESSION = "UNKOWN_SESSION";
-constexpr const char* ERR_ALREADY_USED    = "ALREADY_USED";
-constexpr const char* ERR_TIMEOUT         = "TIMEOUT";
+constexpr const char* ERR_ALREADY_USED       = "ALREADY_USED";
+constexpr const char* ERR_TIMEOUT            = "TIMEOUT";
+constexpr const char* ERR_PLAYER_NOT_ALLOWED = "PLAYER_NOT_ALLOWED";
 
 // États UI possibles
 enum class UIScreen { CONNECT, GAME };
@@ -94,6 +96,11 @@ std::string str_field(const json& obj, const char* key) {
     return "";
 }
 
+bool player_in_session(const GameSession& session, const std::string& name) {
+    if (session.players.empty() || name.empty()) return true;
+    return std::find(session.players.begin(), session.players.end(), name) != session.players.end();
+}
+
 } // namespace
 
 void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexionClient>& sender) {
@@ -124,17 +131,29 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
     json payload = (in.contains("payload") && in["payload"].is_object())
                        ? in["payload"] : json::object();
 
-    if (type == "HELLO") {//TODO faire en sorte qu'on check si une partie est en cours via le token.
+    if (type == "HELLO") {
         std::string name = str_field(payload, "player_name");
         if (name.empty()) {
             sender->send_line(error_reply(rid, ERR_INVALID_MESSAGE, "player_name manquant"));
             return;
         }
+        std::string token = str_field(payload, "token");
+        bool can_resume = false;
+        if (!token.empty()) {
+            GameSession* existing = sessions_.find(token);
+            if (existing && !existing->game.is_over() && player_in_session(*existing, name)) {
+                can_resume = true;
+            }
+        }
         json m = create_message("HELLO", rid);
         m["payload"]["player_name"] = name;
+        m["payload"]["has_active_session"] = can_resume;
+        if (can_resume) {
+            m["payload"]["session_id"] = token;
+        }
         sender->send_line(m.dump());
-        // Envoyer l'UI_STATE pour afficher l'écran GAME avec tous les boutons activés
-        sender->send_line(ui_state_reply(rid.get<int>(), "", true, false, true, true, true, false, UIScreen::GAME));
+        // Envoyer l'UI_STATE pour afficher l'écran GAME avec tous les boutons activés (+ Reprendre si session active)
+        sender->send_line(ui_state_reply(rid.get<int>(), can_resume ? token : "", true, false, true, true, true, can_resume, UIScreen::GAME));
         return;
     }
 
@@ -211,9 +230,14 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             sender->send_line(error_reply(rid, ERR_UNKNOWN_SESSION, "Session inconnue"));
             return;
         }
-        session->stop_timer();
-        if (session->game.is_over())
-            sessions_.remove(sid);
+        auto& clients = session->clients;
+        clients.erase(std::remove(clients.begin(), clients.end(), sender), clients.end());
+        if (clients.empty()) {
+            session->stop_timer();
+            if (session->game.is_over()) {
+                sessions_.remove(sid);
+            }
+        }
         return;
     }
 
@@ -223,10 +247,50 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             sender->send_line(error_reply(rid, ERR_UNKNOWN_SESSION, "session inconnue"));
             return;
         }
-        session->last_rid = rid.get<int>();
-        session->start_timer();
+        if (session->game.is_over()) {
+            sender->send_line(error_reply(rid, ERR_INVALID_STATE, "partie terminee"));
+            if (session->clients.empty()) {
+                sessions_.remove(sid);
+            }
+            return;
+        }
+        std::string name = str_field(payload, "player_name");
+        if (!player_in_session(*session, name)) {
+            sender->send_line(error_reply(rid, ERR_PLAYER_NOT_ALLOWED, "Joueur non autorise pour cette session"));
+            return;
+        }
 
-        sender->send_line(state_reply(rid, sid, *session));
+        if (!session->is_multiplayer) {
+            session->clients.clear();
+            session->clients.push_back(sender);
+        } else {
+            if (std::find(session->clients.begin(), session->clients.end(), sender) == session->clients.end()) {
+                if (session->clients.size() >= 2) {
+                    sender->send_line(error_reply(rid, ERR_INVALID_STATE, "Cette room est deja pleine"));
+                    return;
+                }
+                session->clients.push_back(sender);
+            }
+        }
+
+        session->last_rid = rid.get<int>();
+        bool can_play = !session->is_multiplayer || session->clients.size() >= 2;
+        if (can_play) {
+            session->start_timer();
+        }
+
+        json state_msg = json::parse(state_reply(rid, sid, *session));
+        if (session->timer_on) {
+            state_msg["payload"]["timer"] = session->remaining_seconds(Clock::now());
+        }
+        sender->send_line(state_msg.dump());
+
+        std::string ui_msg = ui_state_reply(rid.get<int>(), sid, can_play, true, false, false, false, false, UIScreen::GAME);
+        if (session->is_multiplayer) {
+            broadcast(*session, ui_msg);
+        } else {
+            sender->send_line(ui_msg);
+        }
         return;
     }
 

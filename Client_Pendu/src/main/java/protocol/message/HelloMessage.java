@@ -11,11 +11,23 @@ public class HelloMessage implements Message{
     /**
      * identifiant de la requête
      */
-    private int requestId;
+    private final int requestId;
     /**
      * nom du joueur
      */
-    private String playerName;
+    private final String playerName;
+    /**
+     * token optionnel pour verifier une partie en cours
+     */
+    private final String token;
+    /**
+     * indique si le serveur a trouve une session active pour ce token
+     */
+    private final boolean hasActiveSession;
+    /**
+     * identifiant de la session active (si hasActiveSession est true)
+     */
+    private final String sessionId;
     /**
      * type de la requête, en const car le type ne changera jamais
      */
@@ -27,6 +39,24 @@ public class HelloMessage implements Message{
      * @param playerName nom du joueur
      */
     public HelloMessage(int requestId, String playerName) {
+        this(requestId, playerName, null, false, null);
+    }
+
+    /**
+     * Constructeur avec token de reprise
+     * @param requestId identifiant de la requête
+     * @param playerName nom du joueur
+     * @param token token de session à vérifier
+     */
+    public HelloMessage(int requestId, String playerName, String token) {
+        this(requestId, playerName, token, false, null);
+    }
+
+    /**
+     * Constructeur complet de HelloMessage
+     */
+    public HelloMessage(int requestId, String playerName, String token,
+                        boolean hasActiveSession, String sessionId) {
 
         if(requestId<0||requestId==0){
             throw new IllegalArgumentException("requestId must be positive");
@@ -36,6 +66,9 @@ public class HelloMessage implements Message{
         }
         this.requestId = requestId;
         this.playerName = playerName;
+        this.token = (token != null && !token.isBlank()) ? token : null;
+        this.hasActiveSession = hasActiveSession;
+        this.sessionId = (sessionId != null && !sessionId.isBlank()) ? sessionId : null;
     }
 
     /**
@@ -44,6 +77,18 @@ public class HelloMessage implements Message{
      */
     public String getPlayerName() {
         return playerName;
+    }
+
+    public String getToken() {
+        return token;
+    }
+
+    public boolean isHasActiveSession() {
+        return hasActiveSession;
+    }
+
+    public String getSessionId() {
+        return sessionId;
     }
 
     @Override
@@ -65,7 +110,11 @@ public class HelloMessage implements Message{
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         HelloMessage that = (HelloMessage) o;
-        return requestId == that.requestId && Objects.equals(playerName, that.playerName);
+        return requestId == that.requestId
+                && hasActiveSession == that.hasActiveSession
+                && Objects.equals(playerName, that.playerName)
+                && Objects.equals(token, that.token)
+                && Objects.equals(sessionId, that.sessionId);
     }
 
     /**
@@ -74,7 +123,7 @@ public class HelloMessage implements Message{
      */
     @Override
     public int hashCode() {
-        return Objects.hash(requestId, playerName);
+        return Objects.hash(requestId, playerName, token, hasActiveSession, sessionId);
     }
 
     /**
@@ -86,6 +135,9 @@ public class HelloMessage implements Message{
         return "HelloMessage{" +
                 "requestId=" + requestId +
                 ", playerName='" + playerName + '\'' +
+                ", token='" + token + '\'' +
+                ", hasActiveSession=" + hasActiveSession +
+                ", sessionId='" + sessionId + '\'' +
                 '}';
     }
 }

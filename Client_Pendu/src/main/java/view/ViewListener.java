@@ -18,6 +18,8 @@ public interface ViewListener {
 
     void onResume(String host, int port);
 
+    void onResumeWithToken(String host, int port, String playerName, String token);
+
     void onQuit();
 
     void onRawMessage(String rawLine);

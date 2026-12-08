@@ -36,6 +36,12 @@ class MessageCodecTest {
     }
 
     @Test
+    void helloAvecTokenAllerRetour() throws ProtocolException {
+        assertRoundTrip(new HelloMessage(1, "Emeric", "abcdef123456"));
+        assertRoundTrip(new HelloMessage(2, "Emeric", "abcdef123456", true, "abcdef123456"));
+    }
+
+    @Test
     void newGameAllerRetour() throws ProtocolException {
         assertRoundTrip(new NewGameMessage(2, "Emeric"));
     }

@@ -38,12 +38,15 @@ public class SwingView implements GameView {
 
     private final JTextField hostField = new JTextField(DEFAULT_HOST, 15);
     private final JTextField nameField = new JTextField(15);
+    private final JTextField tokenField = new JTextField(15);
     private final JButton connectButton = new JButton("Se connecter");
+    private final JButton resumeWithTokenButton = new JButton("Reprendre avec token");
     private final JLabel connectStatus = new JLabel(" ");
 
     private final HangmanPanel hangmanPanel = new HangmanPanel(MAX_ATTEMPTS);
     private final JLabel wordLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel roomLabel = new JLabel("Mode : -");
+    private final JTextField tokenDisplayField = new JTextField("-", 16);
     private final JLabel attemptsLabel = new JLabel("Essais restants : -");
     private final JLabel triedLabel = new JLabel("Lettres jouées : -");
     private final JLabel timerLabel = new JLabel("Temps : -");
@@ -85,6 +88,31 @@ public class SwingView implements GameView {
 
     public void setRoomInfo(String info) {
         SwingUtilities.invokeLater(() -> roomLabel.setText(info));
+    }
+
+    public void setTokenInfo(String token) {
+        SwingUtilities.invokeLater(() -> {
+            String value = (token == null || token.isBlank()) ? "-" : token;
+            tokenDisplayField.setText(value);
+            tokenField.setText(value.equals("-") ? "" : value);
+        });
+    }
+
+    public void prefillConnection(String host, int port, String playerName, String token) {
+        SwingUtilities.invokeLater(() -> {
+            if (host != null && !host.isBlank()) {
+                hostField.setText(host + ":" + port);
+            }
+            if (playerName != null && !playerName.isBlank()) {
+                nameField.setText(playerName);
+            }
+            if (token != null && !token.isBlank()) {
+                tokenField.setText(token);
+                tokenDisplayField.setText(token);
+                connectStatus.setForeground(new Color(0, 110, 0));
+                connectStatus.setText("Session précédente détectée (token pré-rempli)");
+            }
+        });
     }
 
     public void appendChat(String sender, String message) {
@@ -249,7 +277,9 @@ public class SwingView implements GameView {
         form.add(hostField);
         form.add(new JLabel("Pseudo :"));
         form.add(nameField);
-        form.add(new JLabel());
+        form.add(new JLabel("Token (optionnel) :"));
+        form.add(tokenField);
+        form.add(resumeWithTokenButton);
         form.add(connectButton);
 
         JPanel box = new JPanel(new BorderLayout(0, 10));
@@ -264,8 +294,10 @@ public class SwingView implements GameView {
         panel.add(box);
 
         connectButton.addActionListener(e -> connectClicked());
+        resumeWithTokenButton.addActionListener(e -> resumeWithTokenClicked());
         nameField.addActionListener(e -> connectClicked()); // Entrée valide aussi
         hostField.addActionListener(e -> connectClicked()); // Entrée valide aussi
+        tokenField.addActionListener(e -> resumeWithTokenClicked());
         return panel;
     }
 
@@ -276,7 +308,11 @@ public class SwingView implements GameView {
         JPanel infoPanel = new JPanel(new GridLayout(0, 1, 5, 5));
         roomLabel.setFont(roomLabel.getFont().deriveFont(Font.BOLD, 14f));
         timerLabel.setFont(timerLabel.getFont().deriveFont(Font.BOLD, 14f));
+        tokenDisplayField.setEditable(false);
+        tokenDisplayField.setBorder(BorderFactory.createTitledBorder("Token de reprise"));
+        tokenDisplayField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         infoPanel.add(roomLabel);
+        infoPanel.add(tokenDisplayField);
         infoPanel.add(attemptsLabel);
         infoPanel.add(triedLabel);
         infoPanel.add(timerLabel);
@@ -376,14 +412,10 @@ public class SwingView implements GameView {
         return panel;
     }//
 
-    private void connectClicked() {
-        String name = nameField.getText().trim();
-        if (name.isEmpty()) {
-            connectStatus.setForeground(Color.RED);
-            connectStatus.setText("Le pseudo est obligatoire");
-            return;
-        }
+    private record HostPort(String host, int port) {
+    }
 
+    private HostPort parseHostPort() {
         String hostPortInput = hostField.getText().trim();
         String host = DEFAULT_HOST;
         int port = DEFAULT_PORT;
@@ -397,15 +429,39 @@ public class SwingView implements GameView {
                 } catch (NumberFormatException e) {
                     connectStatus.setForeground(Color.RED);
                     connectStatus.setText("Port invalide. Format: IP:port");
-                    return;
+                    return null;
                 }
             } else {
                 host = hostPortInput;
             }
         }
+        return new HostPort(host, port);
+    }
 
-        if (listener != null) {
-            listener.onConnect(host, port, name);
+    private void connectClicked() {
+        String name = nameField.getText().trim();
+        if (name.isEmpty()) {
+            connectStatus.setForeground(Color.RED);
+            connectStatus.setText("Le pseudo est obligatoire");
+            return;
+        }
+        HostPort hp = parseHostPort();
+        if (hp != null && listener != null) {
+            listener.onConnect(hp.host(), hp.port(), name);
+        }
+    }
+
+    private void resumeWithTokenClicked() {
+        String name = nameField.getText().trim();
+        String token = tokenField.getText().trim();
+        if (name.isEmpty() || token.isEmpty()) {
+            connectStatus.setForeground(Color.RED);
+            connectStatus.setText("Le pseudo et le token sont obligatoires pour reprendre");
+            return;
+        }
+        HostPort hp = parseHostPort();
+        if (hp != null && listener != null) {
+            listener.onResumeWithToken(hp.host(), hp.port(), name, token);
         }
     }
 

@@ -31,7 +31,17 @@ public class MessageCodec {
         switch (message.getType()) {
             case HELLO -> {
                 HelloMessage m = (HelloMessage) message;
-                root.putObject("payload").put("player_name", m.getPlayerName());
+                ObjectNode payload = root.putObject("payload");
+                payload.put("player_name", m.getPlayerName());
+                if (m.getToken() != null) {
+                    payload.put("token", m.getToken());
+                }
+                if (m.isHasActiveSession()) {
+                    payload.put("has_active_session", true);
+                    if (m.getSessionId() != null) {
+                        payload.put("session_id", m.getSessionId());
+                    }
+                }
             }
             case NEW_GAME -> {
                 NewGameMessage m = (NewGameMessage) message;
@@ -149,8 +159,14 @@ public class MessageCodec {
 
     private Message decodeHello(JsonNode root) throws ProtocolException {
         int requestId = integer(root, "request_id");
-        String playerName = text(payload(root), "player_name");
-        return new HelloMessage(requestId, playerName);
+        JsonNode p = payload(root);
+        String playerName = text(p, "player_name");
+        String token = p.hasNonNull("token") && p.get("token").isTextual()
+                ? p.get("token").textValue() : null;
+        boolean hasActiveSession = p.has("has_active_session") && p.get("has_active_session").asBoolean(false);
+        String sessionId = p.hasNonNull("session_id") && p.get("session_id").isTextual()
+                ? p.get("session_id").textValue() : null;
+        return new HelloMessage(requestId, playerName, token, hasActiveSession, sessionId);
     }
 
     private Message decodeTimer(JsonNode root) throws ProtocolException {

@@ -82,9 +82,12 @@ void SessionManager::remove_client(const std::shared_ptr<connexionClient>& clien
         GameSession& s = it->second;
         auto& clients = it->second.clients;
         clients.erase(std::remove(clients.begin(), clients.end(), client), clients.end());
-        if (clients.empty() && s.game.is_over()) {
-            it = sessions_.erase(it);
-            continue;
+        if (clients.empty()) {
+            s.stop_timer();
+            if (s.game.is_over()) {
+                it = sessions_.erase(it);
+                continue;
+            }
         }
 
         if (s.current_turn >= clients.size()) s.current_turn = 0;
