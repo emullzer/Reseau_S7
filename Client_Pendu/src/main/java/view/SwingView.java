@@ -54,7 +54,6 @@ public class SwingView implements GameView {
     private final JButton newGameButton = new JButton("Nouvelle partie (Solo)");
     private final JButton createRoomButton = new JButton("Créer une room");
     private final JButton joinRoomButton = new JButton("Rejoindre une room");
-    private final JButton resumeButton = new JButton("Reprendre");
     private final JButton quitGameButton = new JButton("Quitter la partie");
     private final JButton rawButton = new JButton("Message brut");
     private final JButton quitButton = new JButton("Quitter");
@@ -75,7 +74,6 @@ public class SwingView implements GameView {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(860, 640);
         frame.setLocationRelativeTo(null);
-        resumeButton.setEnabled(false);
         newGameButton.setEnabled(false);
         createRoomButton.setEnabled(false);
         joinRoomButton.setEnabled(false);
@@ -150,7 +148,6 @@ public class SwingView implements GameView {
             newGameButton.setEnabled(newGameEnabled);
             createRoomButton.setEnabled(createRoomEnabled);
             joinRoomButton.setEnabled(joinRoomEnabled);
-            resumeButton.setEnabled(resumeEnabled);
             quitGameButton.setEnabled(quitGameEnabled);
             // Afficher l'écran approprié
             if ("CONNECT".equals(screen)) {
@@ -196,7 +193,7 @@ public class SwingView implements GameView {
             newGameButton.setEnabled(true);
             createRoomButton.setEnabled(true);
             joinRoomButton.setEnabled(true);
-            resumeButton.setEnabled(false);
+            quitGameButton.setEnabled(false);
             setStatus("Connecté", Color.DARK_GRAY);
             cards.show(root, CARD_GAME);
         });
@@ -217,7 +214,7 @@ public class SwingView implements GameView {
             newGameButton.setEnabled(false);
             createRoomButton.setEnabled(false);
             joinRoomButton.setEnabled(false);
-            resumeButton.setEnabled(false);
+            quitGameButton.setEnabled(true);
             refreshKeys();
             setStatus(" ", Color.DARK_GRAY);
             cards.show(root, CARD_GAME);
@@ -246,7 +243,7 @@ public class SwingView implements GameView {
             newGameButton.setEnabled(false);
             createRoomButton.setEnabled(false);
             joinRoomButton.setEnabled(false);
-            resumeButton.setEnabled(true);
+            quitGameButton.setEnabled(false);
             timerLabel.setText("Temps : -");
             timerLabel.setForeground(Color.BLACK);
             setStatus("Connexion perdue : " + reason, Color.RED);
@@ -365,7 +362,6 @@ public class SwingView implements GameView {
         buttons.add(newGameButton);
         buttons.add(createRoomButton);
         buttons.add(joinRoomButton);
-        buttons.add(resumeButton);
         buttons.add(quitGameButton);
         buttons.add(quitButton);
 
@@ -394,11 +390,6 @@ public class SwingView implements GameView {
             if (code != null && !code.trim().isEmpty() && listener != null) {
                 clearChat();
                 listener.onJoinRoom(code.trim().toUpperCase());
-            }
-        });
-        resumeButton.addActionListener(e -> {
-            if (listener != null) {
-                listener.onResume();
             }
         });
         quitGameButton.addActionListener(e -> {

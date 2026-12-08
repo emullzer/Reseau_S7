@@ -217,8 +217,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         std::string code = sessions_.create_room(sender, name);
         sessions_.find(code)->last_rid = rid.get<int>();
         sender->send_line(state_reply(rid, code, *sessions_.find(code)));
-        // Envoyer l'UI_STATE : clavier désactivé (en attente), chat activé, quitter la partie désactivé
-        broadcast(*sessions_.find(code), ui_state_reply(rid.get<int>(), code, false, true, false, false, false, false, false, UIScreen::GAME));
+        // Envoyer l'UI_STATE : clavier désactivé (en attente), chat activé, quitter la partie activé
+        broadcast(*sessions_.find(code), ui_state_reply(rid.get<int>(), code, false, true, false, false, false, false, true, UIScreen::GAME));
         return;
     }
 
@@ -241,8 +241,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             session->stop_timer();
         }
         broadcast(*session, state_reply(rid, code, *session));
-        // Envoyer l'UI_STATE : clavier activé seulement si 2 joueurs présents, chat activé, quitter la partie activé seulement si jeu en cours
-        broadcast(*session, ui_state_reply(rid.get<int>(), code, can_play, true, false, false, false, false, can_play, UIScreen::GAME));
+        // Envoyer l'UI_STATE : clavier activé seulement si 2 joueurs présents, chat activé, quitter la partie toujours activé
+        broadcast(*session, ui_state_reply(rid.get<int>(), code, can_play, true, false, false, false, false, true, UIScreen::GAME));
         return;
     }
 
@@ -318,7 +318,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             state_msg["payload"]["timer"] = session->remaining_seconds(Clock::now());
         }
 
-        std::string ui_msg = ui_state_reply(rid.get<int>(), lookup_sid, can_play, true, false, false, false, false, can_play, UIScreen::GAME);
+        std::string ui_msg = ui_state_reply(rid.get<int>(), lookup_sid, can_play, true, false, false, false, false, true, UIScreen::GAME);
         if (session->is_multiplayer) {
             broadcast(*session, state_msg.dump());
             broadcast(*session, ui_msg);

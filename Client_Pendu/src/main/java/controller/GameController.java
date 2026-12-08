@@ -279,14 +279,14 @@ public class GameController implements ViewListener {
 
     @Override
     public void onQuitGame() {
-        // Envoyer un message QUIT au serveur pour terminer la partie
+        // Envoyer un message QUIT au serveur pour quitter la partie/room sans fermer l'application
         TcpClient client = clientRef.get();
-        String sessionId = sessionIdRef.get();
+        String sessionId = sessionIdRef.getAndSet(null);
         if (client != null && client.isConnected() && sessionId != null) {
             int reqId = requestCounter.getAndIncrement();
             client.sendLine(codec.encode(new QuitMessage(reqId, sessionId)));
         }
-        // Réinitialiser l'état local (mais rester connecté)
+        view.setTokenInfo("-");
         view.showConnected();
     }
 
