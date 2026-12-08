@@ -14,6 +14,7 @@ public:
 
     void handle(const std::string& line, const std::shared_ptr<connexionClient>& sender);
     void check_timeouts();
+    void tick();
 
 private:
     SessionManager& sessions_;

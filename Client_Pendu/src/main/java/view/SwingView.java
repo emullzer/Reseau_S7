@@ -45,6 +45,7 @@ public class SwingView implements GameView {
     private final JLabel roomLabel = new JLabel("Mode : -");
     private final JLabel attemptsLabel = new JLabel("Essais restants : -");
     private final JLabel triedLabel = new JLabel("Lettres jouées : -");
+    private final JLabel timerLabel = new JLabel("Temps : -");
     private final JLabel statusLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JButton newGameButton = new JButton("Nouvelle partie (Solo)");
     private final JButton createRoomButton = new JButton("Créer une room");
@@ -96,6 +97,13 @@ public class SwingView implements GameView {
         SwingUtilities.invokeLater(() -> chatArea.setText(""));
     }
 
+    public void showTimer(int seconds) {
+        SwingUtilities.invokeLater(() -> {
+            timerLabel.setText("Temps : " + seconds + " s");
+            timerLabel.setForeground(seconds <= 2 ? Color.RED : Color.BLACK);
+        });
+    }
+
     @Override
     public void setListener(ViewListener listener) {
         this.listener = listener;
@@ -122,6 +130,8 @@ public class SwingView implements GameView {
             roomLabel.setText("Mode : -");
             attemptsLabel.setText("Essais restants : -");
             triedLabel.setText("Lettres jouées : -");
+            timerLabel.setText("Temps : -");
+            timerLabel.setForeground(Color.BLACK);
             hangmanPanel.setErrors(0);
             chatArea.setText("");
             chatInput.setEnabled(false);
@@ -180,6 +190,8 @@ public class SwingView implements GameView {
             createRoomButton.setEnabled(false);
             joinRoomButton.setEnabled(false);
             resumeButton.setEnabled(true);
+            timerLabel.setText("Temps : -");
+            timerLabel.setForeground(Color.BLACK);
             setStatus("Connexion perdue : " + reason, Color.RED);
         });
     }
@@ -189,6 +201,8 @@ public class SwingView implements GameView {
         SwingUtilities.invokeLater(() -> {
             playing = false;
             refreshKeys();
+            timerLabel.setText("Temps : -");
+            timerLabel.setForeground(Color.BLACK);
             if (word != null) {
                 wordLabel.setText(spaced(word));
             }
@@ -229,9 +243,11 @@ public class SwingView implements GameView {
 
         JPanel infoPanel = new JPanel(new GridLayout(0, 1, 5, 5));
         roomLabel.setFont(roomLabel.getFont().deriveFont(Font.BOLD, 14f));
+        timerLabel.setFont(timerLabel.getFont().deriveFont(Font.BOLD, 14f));
         infoPanel.add(roomLabel);
         infoPanel.add(attemptsLabel);
         infoPanel.add(triedLabel);
+        infoPanel.add(timerLabel);
 
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);

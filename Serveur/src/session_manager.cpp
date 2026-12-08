@@ -87,7 +87,7 @@ void SessionManager::remove_client(const std::shared_ptr<connexionClient>& clien
             continue;
         }
 
-        if (!s.current_turn >= clients.size()) s.current_turn = 0;
+        if (s.current_turn >= clients.size()) s.current_turn = 0;
 
         ++it;
     }
@@ -116,5 +116,16 @@ std::vector<std::string> SessionManager::expired(Clock::time_point now) const {
     std::vector<std::string> out;
     for (const auto& [sid, s] : sessions_)
         if (s.timer_on && now >= s.deadline) out.push_back(sid);
+    return out;
+}
+
+std::vector<std::string> SessionManager::due_ticks(Clock::time_point now) {
+    std::vector<std::string> out;
+    for (auto& [sid, session] : sessions_) {
+        if (!session.timer_on) continue;
+        if (now - session.last_tick < std::chrono::seconds(1)) continue;
+        session.last_tick = now;
+        out.push_back(sid);
+    }
     return out;
 }

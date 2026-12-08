@@ -83,6 +83,11 @@ public class MessageCodec {
                     payload.put("revealed_word", m.getRevealedWord().get());
                 }
             }
+            case TIMER -> {
+                TimerMessage m = (TimerMessage) message;
+                root.put("session_id", m.getSessionId());
+                root.putObject("payload").put("remaining_seconds", m.getRemainingSeconds());
+            }
             case ERROR -> {
                 ErrorMessage m = (ErrorMessage) message;
                 root.put("code", m.getCode().name());
@@ -121,6 +126,7 @@ public class MessageCodec {
                 case STATE -> decodeState(root);
                 case ERROR -> decodeError(root);
                 case CHAT -> decodeChat(root);
+                case TIMER -> decodeTimer(root);
 
             };
         } catch (IllegalArgumentException e) {
@@ -132,6 +138,13 @@ public class MessageCodec {
         int requestId = integer(root, "request_id");
         String playerName = text(payload(root), "player_name");
         return new HelloMessage(requestId, playerName);
+    }
+
+    private Message decodeTimer(JsonNode root) throws ProtocolException {
+        int requestId = integer(root, "request_id");
+        String sessionId = text(root, "session_id");
+        int remaining = integer(payload(root), "remaining_seconds");
+        return new TimerMessage(requestId, sessionId, remaining);
     }
 
     private Message decodeNewGame(JsonNode root) throws ProtocolException {

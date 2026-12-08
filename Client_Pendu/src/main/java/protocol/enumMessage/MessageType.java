@@ -10,5 +10,6 @@ public enum MessageType {
     QUIT,
     RESUME,
     STATE,
-    ERROR
+    ERROR,
+    TIMER
 }

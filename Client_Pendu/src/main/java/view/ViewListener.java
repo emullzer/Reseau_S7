@@ -16,6 +16,8 @@ public interface ViewListener {
 
     void onResume();
 
+    void onResume(String host, int port);
+
     void onQuit();
 
     void onRawMessage(String rawLine);

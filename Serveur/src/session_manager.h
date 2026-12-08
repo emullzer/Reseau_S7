@@ -15,6 +15,7 @@ using Clock = std::chrono::steady_clock;
 constexpr std::chrono::seconds TURN_TIME{5};
 
 struct GameSession {
+
     Hangman game;
     bool is_multiplayer = false;
     std::vector<std::shared_ptr<connexionClient>> clients;
@@ -23,6 +24,7 @@ struct GameSession {
 
     bool timer_on = false;
     Clock::time_point deadline{};
+    Clock::time_point last_tick{};
     //Pour définir les request_id
     int last_rid = 1;
 
@@ -32,9 +34,17 @@ struct GameSession {
     void start_timer() {
         timer_on = !game.is_over();
         deadline = Clock::now() + TURN_TIME;
+        last_tick = {};
     }
 
     void stop_timer() { timer_on = false; }
+
+    int remaining_seconds(Clock::time_point now) const {
+        if (!timer_on) return 0;
+        auto left = std::chrono::duration_cast<std::chrono::seconds>(
+            deadline - now + std::chrono::milliseconds(999));
+        return left.count() < 0 ? 0 : static_cast<int>(left.count());
+    }
 };
 
 class SessionManager {
@@ -55,6 +65,7 @@ public:
 
     static std::string generate_token();
     std::vector<std::string> expired(Clock::time_point now) const;
+    std::vector<std::string> due_ticks(Clock::time_point now);
 
 private:
     std::unordered_map<std::string, GameSession> sessions_;

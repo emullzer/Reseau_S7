@@ -55,6 +55,13 @@ std::string state_reply(const json& rid, const std::string& sid, const GameSessi
     return m.dump();
 }
 
+std::string timer_reply(int rid, const std::string& sid, int remaining) {
+    json m = create_message("TIMER", rid);
+    m["session_id"] = sid;
+    m["payload"]["remaining_seconds"] = remaining;
+    return m.dump();
+}
+
 void broadcast(GameSession& session, const std::string& msg) {
     for (auto& c : session.clients) {
         if (c && c->valid()) {
@@ -268,3 +275,12 @@ void JSONProtocol::check_timeouts() {
     }
 }
 
+void JSONProtocol::tick() {
+    auto now = Clock::now();
+    for (const std::string& sid : sessions_.due_ticks(now)) {
+        GameSession* session = sessions_.find(sid);
+        if (!session) continue;
+        int rid = ++session->last_rid;
+        broadcast(*session, timer_reply(rid, sid, session->remaining_seconds(now)));
+    }
+}
