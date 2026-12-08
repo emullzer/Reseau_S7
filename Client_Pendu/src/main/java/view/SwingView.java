@@ -55,6 +55,7 @@ public class SwingView implements GameView {
     private final JButton createRoomButton = new JButton("Créer une room");
     private final JButton joinRoomButton = new JButton("Rejoindre une room");
     private final JButton resumeButton = new JButton("Reprendre");
+    private final JButton quitGameButton = new JButton("Quitter la partie");
     private final JButton rawButton = new JButton("Message brut");
     private final JButton quitButton = new JButton("Quitter");
     private final Map<Character, JButton> keys = new HashMap<>();
@@ -78,6 +79,7 @@ public class SwingView implements GameView {
         newGameButton.setEnabled(false);
         createRoomButton.setEnabled(false);
         joinRoomButton.setEnabled(false);
+        quitGameButton.setEnabled(false);
         chatInput.setEnabled(false);
         chatSendButton.setEnabled(false);
     }
@@ -135,7 +137,7 @@ public class SwingView implements GameView {
 
     public void applyUIState(boolean keyboardEnabled, boolean chatEnabled, boolean newGameEnabled,
                              boolean createRoomEnabled, boolean joinRoomEnabled, boolean resumeEnabled,
-                             String screen) {
+                             boolean quitGameEnabled, String screen) {
         SwingUtilities.invokeLater(() -> {
             // Mettre à jour l'état des boutons du clavier
             for (JButton button : keys.values()) {
@@ -149,6 +151,7 @@ public class SwingView implements GameView {
             createRoomButton.setEnabled(createRoomEnabled);
             joinRoomButton.setEnabled(joinRoomEnabled);
             resumeButton.setEnabled(resumeEnabled);
+            quitGameButton.setEnabled(quitGameEnabled);
             // Afficher l'écran approprié
             if ("CONNECT".equals(screen)) {
                 cards.show(root, CARD_CONNECT);
@@ -363,6 +366,7 @@ public class SwingView implements GameView {
         buttons.add(createRoomButton);
         buttons.add(joinRoomButton);
         buttons.add(resumeButton);
+        buttons.add(quitGameButton);
         buttons.add(quitButton);
 
         JPanel bottom = new JPanel(new GridLayout(2, 1));
@@ -395,6 +399,11 @@ public class SwingView implements GameView {
         resumeButton.addActionListener(e -> {
             if (listener != null) {
                 listener.onResume();
+            }
+        });
+        quitGameButton.addActionListener(e -> {
+            if (listener != null) {
+                listener.onQuitGame();
             }
         });
         rawButton.addActionListener(e -> rawClicked());

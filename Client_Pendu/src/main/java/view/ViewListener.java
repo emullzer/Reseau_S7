@@ -22,5 +22,7 @@ public interface ViewListener {
 
     void onQuit();
 
+    void onQuitGame();
+
     void onRawMessage(String rawLine);
 }

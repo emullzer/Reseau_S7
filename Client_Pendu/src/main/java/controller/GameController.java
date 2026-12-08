@@ -97,6 +97,7 @@ public class GameController implements ViewListener {
                             uiState.isCreateRoomEnabled(),
                             uiState.isJoinRoomEnabled(),
                             uiState.isResumeEnabled(),
+                            uiState.isQuitGameEnabled(),
                             uiState.getScreen()
                     );
                 }
@@ -274,6 +275,19 @@ public class GameController implements ViewListener {
             client.close();
         }
         System.exit(0);
+    }
+
+    @Override
+    public void onQuitGame() {
+        // Envoyer un message QUIT au serveur pour terminer la partie
+        TcpClient client = clientRef.get();
+        String sessionId = sessionIdRef.get();
+        if (client != null && client.isConnected() && sessionId != null) {
+            int reqId = requestCounter.getAndIncrement();
+            client.sendLine(codec.encode(new QuitMessage(reqId, sessionId)));
+        }
+        // Réinitialiser l'état local (mais rester connecté)
+        view.showConnected();
     }
 
     @Override

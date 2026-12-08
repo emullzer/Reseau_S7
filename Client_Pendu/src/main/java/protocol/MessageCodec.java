@@ -108,6 +108,7 @@ public class MessageCodec {
                 payload.put("create_room_enabled", m.isCreateRoomEnabled());
                 payload.put("join_room_enabled", m.isJoinRoomEnabled());
                 payload.put("resume_enabled", m.isResumeEnabled());
+                payload.put("quit_game_enabled", m.isQuitGameEnabled());
                 payload.put("screen", m.getScreen());
             }
             case ERROR -> {
@@ -275,10 +276,14 @@ public class MessageCodec {
         boolean createRoomEnabled = p.get("create_room_enabled").asBoolean();
         boolean joinRoomEnabled = p.get("join_room_enabled").asBoolean();
         boolean resumeEnabled = p.get("resume_enabled").asBoolean();
+        boolean quitGameEnabled = false;
+        if (p.hasNonNull("quit_game_enabled")) {
+            quitGameEnabled = p.get("quit_game_enabled").asBoolean();
+        }
         String screen = text(p, "screen");
 
         return new UIStateMessage(requestId, sessionId, keyboardEnabled, chatEnabled,
-                newGameEnabled, createRoomEnabled, joinRoomEnabled, resumeEnabled, screen);
+                newGameEnabled, createRoomEnabled, joinRoomEnabled, resumeEnabled, quitGameEnabled, screen);
     }
 
     private Message decodeError(JsonNode root) throws ProtocolException {

@@ -20,5 +20,5 @@ public interface GameView {
 
     void applyUIState(boolean keyboardEnabled, boolean chatEnabled, boolean newGameEnabled,
                       boolean createRoomEnabled, boolean joinRoomEnabled, boolean resumeEnabled,
-                      String screen);
+                      boolean quitGameEnabled, String screen);
 }

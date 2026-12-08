@@ -18,11 +18,12 @@ public class UIStateMessage implements Message {
     private final boolean createRoomEnabled;
     private final boolean joinRoomEnabled;
     private final boolean resumeEnabled;
+    private final boolean quitGameEnabled;
     private final String screen; // "CONNECT" ou "GAME"
 
     public UIStateMessage(int requestId, String sessionId, boolean keyboardEnabled,
                           boolean chatEnabled, boolean newGameEnabled, boolean createRoomEnabled,
-                          boolean joinRoomEnabled, boolean resumeEnabled, String screen) {
+                          boolean joinRoomEnabled, boolean resumeEnabled, boolean quitGameEnabled, String screen) {
         if (requestId <= 0) {
             throw new IllegalArgumentException("requestId must be positive");
         }
@@ -41,6 +42,7 @@ public class UIStateMessage implements Message {
         this.createRoomEnabled = createRoomEnabled;
         this.joinRoomEnabled = joinRoomEnabled;
         this.resumeEnabled = resumeEnabled;
+        this.quitGameEnabled = quitGameEnabled;
         this.screen = screen;
     }
 
@@ -72,6 +74,10 @@ public class UIStateMessage implements Message {
         return resumeEnabled;
     }
 
+    public boolean isQuitGameEnabled() {
+        return quitGameEnabled;
+    }
+
     public String getScreen() {
         return screen;
     }
@@ -97,6 +103,7 @@ public class UIStateMessage implements Message {
                 && createRoomEnabled == that.createRoomEnabled
                 && joinRoomEnabled == that.joinRoomEnabled
                 && resumeEnabled == that.resumeEnabled
+                && quitGameEnabled == that.quitGameEnabled
                 && Objects.equals(sessionId, that.sessionId)
                 && Objects.equals(screen, that.screen);
     }
@@ -104,7 +111,7 @@ public class UIStateMessage implements Message {
     @Override
     public int hashCode() {
         return Objects.hash(requestId, sessionId, keyboardEnabled, chatEnabled,
-                newGameEnabled, createRoomEnabled, joinRoomEnabled, resumeEnabled, screen);
+                newGameEnabled, createRoomEnabled, joinRoomEnabled, resumeEnabled, quitGameEnabled, screen);
     }
 
     @Override
@@ -118,6 +125,7 @@ public class UIStateMessage implements Message {
                 ", createRoomEnabled=" + createRoomEnabled +
                 ", joinRoomEnabled=" + joinRoomEnabled +
                 ", resumeEnabled=" + resumeEnabled +
+                ", quitGameEnabled=" + quitGameEnabled +
                 ", screen='" + screen + '\'' +
                 '}';
     }
