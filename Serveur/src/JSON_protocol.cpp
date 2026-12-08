@@ -13,6 +13,9 @@ constexpr const char* ERR_UNKNOWN_SESSION = "UNKOWN_SESSION";
 constexpr const char* ERR_ALREADY_USED    = "ALREADY_USED";
 constexpr const char* ERR_TIMEOUT         = "TIMEOUT";
 
+// États UI possibles
+enum class UIScreen { CONNECT, GAME };
+
 namespace {
 bool valid_request_id(const json& in) {
     if (!in.contains("request_id")) return false;
@@ -25,6 +28,7 @@ json create_message(const std::string& type, const json& rid) {
     json m;
     m["type"] = type;
     m["request_id"] = rid;
+    m["payload"] = json::object();
     return m;
 }
 
@@ -59,6 +63,21 @@ std::string timer_reply(int rid, const std::string& sid, int remaining) {
     json m = create_message("TIMER", rid);
     m["session_id"] = sid;
     m["payload"]["remaining_seconds"] = remaining;
+    return m.dump();
+}
+
+std::string ui_state_reply(int rid, const std::string& sid, bool keyboard_enabled, bool chat_enabled,
+                            bool new_game_enabled, bool create_room_enabled, bool join_room_enabled,
+                            bool resume_enabled, UIScreen screen) {
+    json m = create_message("UI_STATE", rid);
+    m["session_id"] = sid;
+    m["payload"]["keyboard_enabled"] = keyboard_enabled;
+    m["payload"]["chat_enabled"] = chat_enabled;
+    m["payload"]["new_game_enabled"] = new_game_enabled;
+    m["payload"]["create_room_enabled"] = create_room_enabled;
+    m["payload"]["join_room_enabled"] = join_room_enabled;
+    m["payload"]["resume_enabled"] = resume_enabled;
+    m["payload"]["screen"] = (screen == UIScreen::GAME) ? "GAME" : "CONNECT";
     return m.dump();
 }
 
@@ -114,6 +133,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         json m = create_message("HELLO", rid);
         m["payload"]["player_name"] = name;
         sender->send_line(m.dump());
+        // Envoyer l'UI_STATE pour afficher l'écran GAME avec tous les boutons activés
+        sender->send_line(ui_state_reply(rid.get<int>(), "", true, false, true, true, true, false, UIScreen::GAME));
         return;
     }
 
@@ -125,6 +146,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         session->last_rid = rid.get<int>();
         session->start_timer();
         sender->send_line(state_reply(rid, nsid, *session));
+        // Envoyer l'UI_STATE : clavier activé, chat activé, autres boutons désactivés, écran GAME
+        broadcast(*session, ui_state_reply(rid.get<int>(), nsid, true, true, false, false, false, false, UIScreen::GAME));
         return;
     }
     if (type == "CHAT") {
@@ -158,6 +181,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         std::string code = sessions_.create_room(sender, name);
         sessions_.find(code)->last_rid = rid.get<int>();
         sender->send_line(state_reply(rid, code, *sessions_.find(code)));
+        // Envoyer l'UI_STATE : clavier désactivé (en attente), chat activé
+        broadcast(*sessions_.find(code), ui_state_reply(rid.get<int>(), code, false, true, false, false, false, false, UIScreen::GAME));
         return;
     }
 
@@ -175,6 +200,8 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         session->last_rid = rid.get<int>();
         session->start_timer();
         broadcast(*session, state_reply(rid, code, *session));
+        // Envoyer l'UI_STATE : clavier activé (deux joueurs présents), chat activé
+        broadcast(*session, ui_state_reply(rid.get<int>(), code, true, true, false, false, false, false, UIScreen::GAME));
         return;
     }
 
@@ -250,6 +277,9 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         else session->start_timer();
 
         broadcast(*session, state_reply(rid, sid, *session));
+        // Envoyer l'UI_STATE : toujours clavier et chat activés pendant la partie
+        bool keyboard = !session->game.is_over();
+        broadcast(*session, ui_state_reply(rid.get<int>(), sid, keyboard, true, false, false, false, false, UIScreen::GAME));
         return;
     }
 
@@ -270,6 +300,9 @@ void JSONProtocol::check_timeouts() {
 
         json rid = session->last_rid;
         broadcast(*session, state_reply(rid, sid, *session));
+        // Envoyer l'UI_STATE : désactiver le clavier si la partie est terminée
+        bool keyboard = !session->game.is_over();
+        broadcast(*session, ui_state_reply(rid.get<int>(), sid, keyboard, true, false, false, false, false, UIScreen::GAME));
         if (!session->game.is_over())
             broadcast(*session, error_reply(rid, ERR_TIMEOUT, "Temps ecoule : une vie en moins"));
     }

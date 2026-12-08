@@ -17,4 +17,8 @@ public interface GameView {
     void showDisconnected(String reason);
 
     void showGameOver(boolean won, String word);
+
+    void applyUIState(boolean keyboardEnabled, boolean chatEnabled, boolean newGameEnabled,
+                      boolean createRoomEnabled, boolean joinRoomEnabled, boolean resumeEnabled,
+                      String screen);
 }

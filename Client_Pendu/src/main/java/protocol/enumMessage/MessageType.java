@@ -11,5 +11,6 @@ public enum MessageType {
     RESUME,
     STATE,
     ERROR,
-    TIMER
+    TIMER,
+    UI_STATE
 }

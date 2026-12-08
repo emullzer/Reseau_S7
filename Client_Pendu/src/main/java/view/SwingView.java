@@ -24,8 +24,8 @@ import java.util.Map;
 
 public class SwingView implements GameView {
 
-    private static final String HOST = "127.0.0.1";
-    private static final int PORT = 5001;
+    private static final String DEFAULT_HOST = "127.0.0.1";
+    private static final int DEFAULT_PORT = 5001;
 
     private static final String CARD_CONNECT = "connect";
     private static final String CARD_GAME = "game";
@@ -36,6 +36,7 @@ public class SwingView implements GameView {
     private final JPanel root = new JPanel(cards);
 
 
+    private final JTextField hostField = new JTextField(DEFAULT_HOST, 15);
     private final JTextField nameField = new JTextField(15);
     private final JButton connectButton = new JButton("Se connecter");
     private final JLabel connectStatus = new JLabel(" ");
@@ -101,6 +102,31 @@ public class SwingView implements GameView {
         SwingUtilities.invokeLater(() -> {
             timerLabel.setText("Temps : " + seconds + " s");
             timerLabel.setForeground(seconds <= 2 ? Color.RED : Color.BLACK);
+        });
+    }
+
+    public void applyUIState(boolean keyboardEnabled, boolean chatEnabled, boolean newGameEnabled,
+                             boolean createRoomEnabled, boolean joinRoomEnabled, boolean resumeEnabled,
+                             String screen) {
+        SwingUtilities.invokeLater(() -> {
+            // Mettre à jour l'état des boutons du clavier
+            for (JButton button : keys.values()) {
+                button.setEnabled(keyboardEnabled);
+            }
+            // Mettre à jour l'état du chat
+            chatInput.setEnabled(chatEnabled);
+            chatSendButton.setEnabled(chatEnabled);
+            // Mettre à jour l'état des boutons de jeu
+            newGameButton.setEnabled(newGameEnabled);
+            createRoomButton.setEnabled(createRoomEnabled);
+            joinRoomButton.setEnabled(joinRoomEnabled);
+            resumeButton.setEnabled(resumeEnabled);
+            // Afficher l'écran approprié
+            if ("CONNECT".equals(screen)) {
+                cards.show(root, CARD_CONNECT);
+            } else if ("GAME".equals(screen)) {
+                cards.show(root, CARD_GAME);
+            }
         });
     }
 
@@ -219,6 +245,8 @@ public class SwingView implements GameView {
 
     private JPanel buildConnectPanel() {
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Serveur (IP:port) :"));
+        form.add(hostField);
         form.add(new JLabel("Pseudo :"));
         form.add(nameField);
         form.add(new JLabel());
@@ -237,6 +265,7 @@ public class SwingView implements GameView {
 
         connectButton.addActionListener(e -> connectClicked());
         nameField.addActionListener(e -> connectClicked()); // Entrée valide aussi
+        hostField.addActionListener(e -> connectClicked()); // Entrée valide aussi
         return panel;
     }
 
@@ -354,8 +383,29 @@ public class SwingView implements GameView {
             connectStatus.setText("Le pseudo est obligatoire");
             return;
         }
+
+        String hostPortInput = hostField.getText().trim();
+        String host = DEFAULT_HOST;
+        int port = DEFAULT_PORT;
+
+        if (!hostPortInput.isEmpty()) {
+            if (hostPortInput.contains(":")) {
+                String[] parts = hostPortInput.split(":");
+                host = parts[0].trim();
+                try {
+                    port = Integer.parseInt(parts[1].trim());
+                } catch (NumberFormatException e) {
+                    connectStatus.setForeground(Color.RED);
+                    connectStatus.setText("Port invalide. Format: IP:port");
+                    return;
+                }
+            } else {
+                host = hostPortInput;
+            }
+        }
+
         if (listener != null) {
-            listener.onConnect(HOST, PORT, name);
+            listener.onConnect(host, port, name);
         }
     }
 

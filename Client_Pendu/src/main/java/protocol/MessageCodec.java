@@ -88,6 +88,18 @@ public class MessageCodec {
                 root.put("session_id", m.getSessionId());
                 root.putObject("payload").put("remaining_seconds", m.getRemainingSeconds());
             }
+            case UI_STATE -> {
+                UIStateMessage m = (UIStateMessage) message;
+                root.put("session_id", m.getSessionId());
+                ObjectNode payload = root.putObject("payload");
+                payload.put("keyboard_enabled", m.isKeyboardEnabled());
+                payload.put("chat_enabled", m.isChatEnabled());
+                payload.put("new_game_enabled", m.isNewGameEnabled());
+                payload.put("create_room_enabled", m.isCreateRoomEnabled());
+                payload.put("join_room_enabled", m.isJoinRoomEnabled());
+                payload.put("resume_enabled", m.isResumeEnabled());
+                payload.put("screen", m.getScreen());
+            }
             case ERROR -> {
                 ErrorMessage m = (ErrorMessage) message;
                 root.put("code", m.getCode().name());
@@ -127,6 +139,7 @@ public class MessageCodec {
                 case ERROR -> decodeError(root);
                 case CHAT -> decodeChat(root);
                 case TIMER -> decodeTimer(root);
+                case UI_STATE -> decodeUIState(root);
 
             };
         } catch (IllegalArgumentException e) {
@@ -230,6 +243,26 @@ public class MessageCodec {
         String playerName = text(p, "player_name");
         String text = text(p, "text");
         return new ChatMessage(requestId, sessionId, playerName, text);
+    }
+
+    private Message decodeUIState(JsonNode root) throws ProtocolException {
+        int requestId = integer(root, "request_id");
+        String sessionId = "";
+        if (root.hasNonNull("session_id")) {
+            sessionId = text(root, "session_id");
+        }
+        JsonNode p = payload(root);
+
+        boolean keyboardEnabled = p.get("keyboard_enabled").asBoolean();
+        boolean chatEnabled = p.get("chat_enabled").asBoolean();
+        boolean newGameEnabled = p.get("new_game_enabled").asBoolean();
+        boolean createRoomEnabled = p.get("create_room_enabled").asBoolean();
+        boolean joinRoomEnabled = p.get("join_room_enabled").asBoolean();
+        boolean resumeEnabled = p.get("resume_enabled").asBoolean();
+        String screen = text(p, "screen");
+
+        return new UIStateMessage(requestId, sessionId, keyboardEnabled, chatEnabled,
+                newGameEnabled, createRoomEnabled, joinRoomEnabled, resumeEnabled, screen);
     }
 
     private Message decodeError(JsonNode root) throws ProtocolException {

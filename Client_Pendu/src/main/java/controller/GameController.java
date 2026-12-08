@@ -60,6 +60,16 @@ public class GameController implements ViewListener {
                     view.showError(error.getCode() + " : " + error.getMessage());
                 } else if (msg instanceof TimerMessage timer) {
                     view.showTimer(timer.getRemainingSeconds());
+                } else if (msg instanceof UIStateMessage uiState) {
+                    view.applyUIState(
+                            uiState.isKeyboardEnabled(),
+                            uiState.isChatEnabled(),
+                            uiState.isNewGameEnabled(),
+                            uiState.isCreateRoomEnabled(),
+                            uiState.isJoinRoomEnabled(),
+                            uiState.isResumeEnabled(),
+                            uiState.getScreen()
+                    );
                 }
             } catch (Exception e) {
                 view.showError(e.getMessage());
