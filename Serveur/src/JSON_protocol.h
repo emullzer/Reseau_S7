@@ -7,7 +7,7 @@
 #include "connexion_client.h"
 #include "session_manager.h"
 
-//traite une ligne JSON recue et envoie la reponse JSON au(x) client(s) concerne(s)
+//traite une ligne JSON recue et envoie la reponse JSON au client concerne
 class JSONProtocol {
 public:
     explicit JSONProtocol(SessionManager& sessions) : sessions_(sessions) {}
