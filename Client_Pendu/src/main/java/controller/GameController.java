@@ -194,6 +194,30 @@ public class GameController implements ViewListener {
     }
 
     @Override
+    public void onResumeWithToken(String host, int port, String playerName, String token) {
+        hostRef.set(host);
+        portRef.set(port);
+        playerNameRef.set(playerName);
+        sessionIdRef.set(token);
+
+        intentionalQuit.set(false);
+        view.showConnecting();
+        TcpClient newClient = new TcpClient(host, port, listener);
+        Thread resumeThread = new Thread(() -> {
+            try {
+                newClient.connect();
+                clientRef.set(newClient);
+                int reqId = requestCounter.getAndIncrement();
+                newClient.sendLine(codec.encode(new ResumeMessage(reqId, token, playerName)));
+            } catch (Exception e) {
+                view.showError(e.getMessage());
+            }
+        }, "tcp-resume-token");
+        resumeThread.setDaemon(true);
+        resumeThread.start();
+    }
+
+    @Override
     public void onQuit() {
         intentionalQuit.set(true);
         TcpClient client = clientRef.getAndSet(null);
