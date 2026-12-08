@@ -3,12 +3,10 @@ package controller;
 import network.LineListener;
 import network.TcpClient;
 import protocol.MessageCodec;
-import protocol.enumMessage.MessageError;
 import protocol.message.*;
 import view.SwingView;
 import view.ViewListener;
 
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,7 +15,6 @@ public class GameController implements ViewListener {
 
     private final SwingView view;
     private final MessageCodec codec = new MessageCodec();
-    private final TokenStore tokenStore = new TokenStore();
 
     private final AtomicInteger requestCounter = new AtomicInteger(1);
     private final AtomicReference<TcpClient> clientRef = new AtomicReference<>();
@@ -32,19 +29,9 @@ public class GameController implements ViewListener {
         public void onLine(String line) {
             try {
                 Message msg = codec.decode(line);
-                if (msg instanceof HelloMessage hello) {
-                    if (hello.isHasActiveSession() && hello.getSessionId() != null) {
-                        sessionIdRef.set(hello.getSessionId());
-                        view.setTokenInfo(hello.getSessionId());
-                    } else {
-                        sessionIdRef.set(null);
-                        view.setTokenInfo("-");
-                        tokenStore.clear();
-                    }
-                } else if (msg instanceof StateMessage state) {
+                if (msg instanceof StateMessage state) {
                     String sid = state.getSessionId();
                     sessionIdRef.set(sid);
-                    view.setTokenInfo(sid);
                     if (sid.length() == 4) {
                         view.setRoomInfo("Code Room : " + sid);
                     } else {
@@ -55,51 +42,24 @@ public class GameController implements ViewListener {
                         view.showTimer(state.getRemainingSeconds().get());
                     }
                     switch (state.getState()) {
-                        case IN_PROGRESS -> {
-                            tokenStore.save(hostRef.get(), portRef.get(), playerNameRef.get(), sid);
-                            view.showState(
-                                    state.getWord(),
-                                    state.getTriedLetters(),
-                                    state.getRemainingAttempts()
-                            );
-                        }
-                        case WIN -> {
-                            tokenStore.clear();
-                            view.showGameOver(true, state.getWord());
-                        }
-                        case LOSE -> {
-                            tokenStore.clear();
-                            view.showGameOver(
-                                    false,
-                                    state.getRevealedWord().orElse(state.getWord())
-                            );
-                        }
-                        case ABORTED -> {
-                            tokenStore.clear();
-                            view.showDisconnected("Partie interrompue");
-                        }
+                        case IN_PROGRESS -> view.showState(
+                                state.getWord(),
+                                state.getTriedLetters(),
+                                state.getRemainingAttempts()
+                        );
+                        case WIN -> view.showGameOver(true, state.getWord());
+                        case LOSE -> view.showGameOver(
+                                false,
+                                state.getRevealedWord().orElse(state.getWord())
+                        );
+                        case ABORTED -> view.showDisconnected("Partie interrompue");
                     }
                 } else if (msg instanceof ChatMessage chat) {
                     view.appendChat(chat.getPlayerName(), chat.getText());
                 } else if (msg instanceof ErrorMessage error) {
-                    if (error.getCode() == MessageError.UNKOWN_SESSION) {
-                        tokenStore.clear();
-                        sessionIdRef.set(null);
-                        view.setTokenInfo("-");
-                    }
                     view.showError(error.getCode() + " : " + error.getMessage());
                 } else if (msg instanceof TimerMessage timer) {
                     view.showTimer(timer.getRemainingSeconds());
-                } else if (msg instanceof UIStateMessage uiState) {
-                    view.applyUIState(
-                            uiState.isKeyboardEnabled(),
-                            uiState.isChatEnabled(),
-                            uiState.isNewGameEnabled(),
-                            uiState.isCreateRoomEnabled(),
-                            uiState.isJoinRoomEnabled(),
-                            uiState.isResumeEnabled(),
-                            uiState.getScreen()
-                    );
                 }
             } catch (Exception e) {
                 view.showError(e.getMessage());
@@ -120,19 +80,6 @@ public class GameController implements ViewListener {
 
     public GameController(SwingView view) {
         this.view = view;
-        loadSavedSession();
-    }
-
-    private void loadSavedSession() {
-        Optional<TokenStore.SavedSession> saved = tokenStore.load();
-        if (saved.isPresent()) {
-            TokenStore.SavedSession s = saved.get();
-            hostRef.set(s.host());
-            portRef.set(s.port());
-            playerNameRef.set(s.playerName());
-            sessionIdRef.set(s.token());
-            view.prefillConnection(s.host(), s.port(), s.playerName(), s.token());
-        }
     }
 
     @Override
@@ -141,12 +88,7 @@ public class GameController implements ViewListener {
         hostRef.set(host);
         portRef.set(port);
         playerNameRef.set(playerName);
-
-        String savedToken = tokenStore.load()
-                .filter(s -> s.host().equals(host) && s.port() == port && s.playerName().equals(playerName))
-                .map(TokenStore.SavedSession::token)
-                .orElse(null);
-        sessionIdRef.set(savedToken);
+        sessionIdRef.set(null);
         view.showConnecting();
 
         TcpClient previous = clientRef.getAndSet(null);
@@ -162,7 +104,7 @@ public class GameController implements ViewListener {
                 clientRef.set(client);
                 view.showConnected();
                 int reqId = requestCounter.getAndIncrement();
-                client.sendLine(codec.encode(new HelloMessage(reqId, playerName, savedToken)));
+                client.sendLine(codec.encode(new HelloMessage(reqId, playerName)));
             } catch (Exception e) {
                 view.showError(e.getMessage());
             }
@@ -249,20 +191,6 @@ public class GameController implements ViewListener {
             resumeThread.setDaemon(true);
             resumeThread.start();
         }
-    }
-
-    @Override
-    public void onResumeWithToken(String host, int port, String playerName, String token) {
-        if (playerName == null || playerName.isBlank() || token == null || token.isBlank()) {
-            view.showError("Pseudo et token requis pour reprendre");
-            return;
-        }
-        hostRef.set(host);
-        portRef.set(port);
-        playerNameRef.set(playerName.trim());
-        sessionIdRef.set(token.trim());
-        tokenStore.save(host, port, playerName.trim(), token.trim());
-        onResume(host, port);
     }
 
     @Override
