@@ -12,7 +12,7 @@
 #include "hangman.h"
 
 using Clock = std::chrono::steady_clock;
-constexpr std::chrono::seconds TURN_TIME{5};
+constexpr std::chrono::seconds TURN_TIME{10};
 
 struct GameSession {
 
