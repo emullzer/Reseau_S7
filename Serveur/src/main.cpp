@@ -46,7 +46,7 @@ int main() {
                     protocol.handle(line, client);
                 }
                 std::lock_guard<std::mutex> lock(mtx);
-                sessions.remove_client(client);
+                protocol.on_disconnect(client);
             }).detach();
         }
 }

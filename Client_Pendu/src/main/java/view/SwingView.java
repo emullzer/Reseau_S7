@@ -412,10 +412,7 @@ public class SwingView implements GameView {
         return panel;
     }//
 
-    private record HostPort(String host, int port) {
-    }
-
-    private HostPort parseHostPort() {
+    private String[] parseHostPort() {
         String hostPortInput = hostField.getText().trim();
         String host = DEFAULT_HOST;
         int port = DEFAULT_PORT;
@@ -435,7 +432,7 @@ public class SwingView implements GameView {
                 host = hostPortInput;
             }
         }
-        return new HostPort(host, port);
+        return new String[]{host, String.valueOf(port)};
     }
 
     private void connectClicked() {
@@ -445,9 +442,9 @@ public class SwingView implements GameView {
             connectStatus.setText("Le pseudo est obligatoire");
             return;
         }
-        HostPort hp = parseHostPort();
+        String[] hp = parseHostPort();
         if (hp != null && listener != null) {
-            listener.onConnect(hp.host(), hp.port(), name);
+            listener.onConnect(hp[0], Integer.parseInt(hp[1]), name);
         }
     }
 
@@ -459,9 +456,9 @@ public class SwingView implements GameView {
             connectStatus.setText("Le pseudo et le token sont obligatoires pour reprendre");
             return;
         }
-        HostPort hp = parseHostPort();
+        String[] hp = parseHostPort();
         if (hp != null && listener != null) {
-            listener.onResumeWithToken(hp.host(), hp.port(), name, token);
+            listener.onResumeWithToken(hp[0], Integer.parseInt(hp[1]), name, token);
         }
     }
 

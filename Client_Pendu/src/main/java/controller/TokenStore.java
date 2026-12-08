@@ -1,28 +1,33 @@
 package controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
+import java.util.List;
 
 /**
- * Persiste localement le token de session pour permettre de reprendre une partie
- * meme apres fermeture du client.
+ * Sauvegarde et lit le token de la derniere partie dans un fichier local.
  */
 public class TokenStore {
 
-    public record SavedSession(String host, int port, String playerName, String token) {
+    public static class SavedSession {
+        public final String host;
+        public final int port;
+        public final String playerName;
+        public final String token;
+
+        public SavedSession(String host, int port, String playerName, String token) {
+            this.host = host;
+            this.port = port;
+            this.playerName = playerName;
+            this.token = token;
+        }
     }
 
     private final Path filePath;
-    private final ObjectMapper mapper = new ObjectMapper();
 
     public TokenStore() {
-        this(Path.of(System.getProperty("user.home"), ".pendu_token.json"));
+        this(Path.of(System.getProperty("user.home"), ".pendu_token.txt"));
     }
 
     public TokenStore(Path filePath) {
@@ -35,38 +40,31 @@ public class TokenStore {
             return;
         }
         try {
-            if (filePath.getParent() != null) {
-                Files.createDirectories(filePath.getParent());
-            }
-            ObjectNode root = mapper.createObjectNode();
-            root.put("host", host);
-            root.put("port", port);
-            root.put("player_name", playerName);
-            root.put("token", token);
-            Files.writeString(filePath, root.toString());
+            String content = host + "\n" + port + "\n" + playerName + "\n" + token + "\n";
+            Files.writeString(filePath, content);
         } catch (IOException ignored) {
         }
     }
 
-    public Optional<SavedSession> load() {
+    public SavedSession load() {
         if (!Files.exists(filePath)) {
-            return Optional.empty();
+            return null;
         }
         try {
-            JsonNode root = mapper.readTree(Files.readString(filePath));
-            if (root == null || !root.isObject()) {
-                return Optional.empty();
+            List<String> lines = Files.readAllLines(filePath);
+            if (lines.size() < 4) {
+                return null;
             }
-            String host = root.path("host").asText("");
-            int port = root.path("port").asInt(0);
-            String playerName = root.path("player_name").asText("");
-            String token = root.path("token").asText("");
-            if (host.isBlank() || port <= 0 || playerName.isBlank() || token.isBlank()) {
-                return Optional.empty();
+            String host = lines.get(0).trim();
+            int port = Integer.parseInt(lines.get(1).trim());
+            String playerName = lines.get(2).trim();
+            String token = lines.get(3).trim();
+            if (host.isEmpty() || port <= 0 || playerName.isEmpty() || token.isEmpty()) {
+                return null;
             }
-            return Optional.of(new SavedSession(host, port, playerName, token));
-        } catch (IOException e) {
-            return Optional.empty();
+            return new SavedSession(host, port, playerName, token);
+        } catch (Exception e) {
+            return null;
         }
     }
 

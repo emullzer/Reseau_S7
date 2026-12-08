@@ -8,7 +8,6 @@ import protocol.message.*;
 import view.SwingView;
 import view.ViewListener;
 
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -124,14 +123,13 @@ public class GameController implements ViewListener {
     }
 
     private void loadSavedSession() {
-        Optional<TokenStore.SavedSession> saved = tokenStore.load();
-        if (saved.isPresent()) {
-            TokenStore.SavedSession s = saved.get();
-            hostRef.set(s.host());
-            portRef.set(s.port());
-            playerNameRef.set(s.playerName());
-            sessionIdRef.set(s.token());
-            view.prefillConnection(s.host(), s.port(), s.playerName(), s.token());
+        TokenStore.SavedSession s = tokenStore.load();
+        if (s != null) {
+            hostRef.set(s.host);
+            portRef.set(s.port);
+            playerNameRef.set(s.playerName);
+            sessionIdRef.set(s.token);
+            view.prefillConnection(s.host, s.port, s.playerName, s.token);
         }
     }
 
@@ -142,11 +140,13 @@ public class GameController implements ViewListener {
         portRef.set(port);
         playerNameRef.set(playerName);
 
-        String savedToken = tokenStore.load()
-                .filter(s -> s.host().equals(host) && s.port() == port && s.playerName().equals(playerName))
-                .map(TokenStore.SavedSession::token)
-                .orElse(null);
-        sessionIdRef.set(savedToken);
+        String savedToken = null;
+        TokenStore.SavedSession s = tokenStore.load();
+        if (s != null && s.host.equals(host) && s.port == port && s.playerName.equals(playerName)) {
+            savedToken = s.token;
+        }
+        final String tokenToSend = savedToken;
+        sessionIdRef.set(tokenToSend);
         view.showConnecting();
 
         TcpClient previous = clientRef.getAndSet(null);
@@ -162,7 +162,7 @@ public class GameController implements ViewListener {
                 clientRef.set(client);
                 view.showConnected();
                 int reqId = requestCounter.getAndIncrement();
-                client.sendLine(codec.encode(new HelloMessage(reqId, playerName, savedToken)));
+                client.sendLine(codec.encode(new HelloMessage(reqId, playerName, tokenToSend)));
             } catch (Exception e) {
                 view.showError(e.getMessage());
             }
@@ -183,10 +183,6 @@ public class GameController implements ViewListener {
 
     @Override
     public void onJoinRoom(String roomCode) {
-        if (roomCode.equals(sessionIdRef.get())) {
-            view.showError("Vous ne pouvez pas rejoindre votre propre room");
-            return;
-        }
         sendMessage((reqId, name) -> new JoinRoomMessage(reqId, roomCode, name));
     }
 

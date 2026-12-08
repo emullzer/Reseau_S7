@@ -61,7 +61,7 @@ public:
     GameSession* find(const std::string& sid);
 
     void remove(const std::string& sid);
-    void remove_client(const std::shared_ptr<connexionClient>& client);
+    std::vector<std::string> remove_client(const std::shared_ptr<connexionClient>& client);
 
     static std::string generate_token();
     std::vector<std::string> expired(Clock::time_point now) const;

@@ -54,12 +54,18 @@ bool SessionManager::join_room(const std::string& code, std::shared_ptr<connexio
         error_msg = "Cette partie est deja terminee";
         return false;
     }
+    if (std::find(session.clients.begin(), session.clients.end(), client) != session.clients.end()) {
+        error_msg = "Vous etes deja dans cette room";
+        return false;
+    }
     if (session.clients.size() >= 2) {
         error_msg = "Cette room est deja pleine (2 joueurs max)";
         return false;
     }
     session.clients.push_back(std::move(client));
-    session.players.push_back(player_name);
+    if (std::find(session.players.begin(), session.players.end(), player_name) == session.players.end()) {
+        session.players.push_back(player_name);
+    }
     return true;
 }
 
@@ -77,23 +83,31 @@ void SessionManager::remove(const std::string& sid) {
     sessions_.erase(sid);
 }
 
-void SessionManager::remove_client(const std::shared_ptr<connexionClient>& client) {
+std::vector<std::string> SessionManager::remove_client(const std::shared_ptr<connexionClient>& client) {
+    std::vector<std::string> paused_rooms;
     for (auto it = sessions_.begin(); it != sessions_.end(); ) {
         GameSession& s = it->second;
         auto& clients = it->second.clients;
+        std::size_t before = clients.size();
         clients.erase(std::remove(clients.begin(), clients.end(), client), clients.end());
+        bool removed = clients.size() < before;
+
         if (clients.empty()) {
             s.stop_timer();
             if (s.game.is_over()) {
                 it = sessions_.erase(it);
                 continue;
             }
+        } else if (removed && s.is_multiplayer && clients.size() < 2) {
+            s.stop_timer();
+            paused_rooms.push_back(it->first);
         }
 
         if (s.current_turn >= clients.size()) s.current_turn = 0;
 
         ++it;
     }
+    return paused_rooms;
 }
 
 /**

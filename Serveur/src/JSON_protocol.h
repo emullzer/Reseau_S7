@@ -13,6 +13,7 @@ public:
     explicit JSONProtocol(SessionManager& sessions) : sessions_(sessions) {}
 
     void handle(const std::string& line, const std::shared_ptr<connexionClient>& sender);
+    void on_disconnect(const std::shared_ptr<connexionClient>& client);
     void check_timeouts();
     void tick();
 
