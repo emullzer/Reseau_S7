@@ -4,33 +4,18 @@ import protocol.enumMessage.MessageType;
 
 import java.util.Objects;
 
-/**
- * Classe permettant au client d'envoyer une lettre
- */
+
 public class LetterMessage implements Message{
-    /**
-     * l'identifiant de la requête
-     */
+
     private int requestId;
-    /**
-     * l'identifiant de la session
-     */
+
     private String sessionId;
-    /**
-     * type du message
-     */
+
     private static final MessageType TYPE=MessageType.LETTER;
-    /**
-     * la lettre à envoyer
-     */
+
     private char letter;
 
-    /**
-     * Constructeur de la classe LetterMessage
-     * @param requestId l'identifiant de la requête
-     * @param sessionId l'identifiant de la session
-     * @param letter la lettre à envoyer
-     */
+
     public LetterMessage(int requestId, String sessionId, char letter) {
         if(requestId<0||requestId==0){
             throw new IllegalArgumentException("requestId must be positive");
@@ -70,11 +55,7 @@ public class LetterMessage implements Message{
         return sessionId;
     }
 
-    /**
-     * Permet de comparer deux LetterMessage
-     * @param o   la référence objet
-     * @return true si les LetterMessage sont identiques, false sinon
-     */
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -82,19 +63,12 @@ public class LetterMessage implements Message{
         return requestId == that.requestId && sessionId == that.sessionId && letter == that.letter;
     }
 
-    /**
-     * Permet d'hacher un LetterMessage
-     * @return l'hash du LetterMessage
-     */
     @Override
     public int hashCode() {
         return Objects.hash(requestId, sessionId, letter);
     }
 
-    /**
-     * Permet de convertir un LetterMessage en String
-     * @return le LetterMessage en String
-     */
+
     @Override
     public String toString() {
         return "LetterMessage{" +

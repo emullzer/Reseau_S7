@@ -49,7 +49,6 @@ public class GameController implements ViewListener {
                     } else {
                         view.setRoomInfo("Mode : Solo");
                     }
-                    // Afficher le timer s'il est présent dans le message STATE
                     if (state.getRemainingSeconds().isPresent()) {
                         view.showTimer(state.getRemainingSeconds().get());
                     }
@@ -279,7 +278,6 @@ public class GameController implements ViewListener {
 
     @Override
     public void onQuitGame() {
-        // Envoyer un message QUIT au serveur pour quitter la partie/room sans fermer l'application
         TcpClient client = clientRef.get();
         String sessionId = sessionIdRef.getAndSet(null);
         if (client != null && client.isConnected() && sessionId != null) {
@@ -290,6 +288,7 @@ public class GameController implements ViewListener {
         view.showConnected();
     }
 
+    //pour les tests
     @Override
     public void onRawMessage(String rawLine) {
         TcpClient client = clientRef.get();

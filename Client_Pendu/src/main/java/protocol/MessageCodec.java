@@ -311,7 +311,7 @@ public class MessageCodec {
         return payload;
     }
 
-    //permet de faire la conversion en text
+    //permet de faire la conversion en text pour décoder le json en string
     private String text(JsonNode node, String field) throws ProtocolException {
         JsonNode value = node.get(field);
         if (value == null || !value.isTextual()) {
@@ -320,7 +320,7 @@ public class MessageCodec {
         return value.textValue();
     }
 
-    //permet de faire la conversion en int
+    //permet de faire la conversion en int pour décoder le json en int
     private int integer(JsonNode node, String field) throws ProtocolException {
         JsonNode value = node.get(field);
         if (value == null || !value.isInt()) {

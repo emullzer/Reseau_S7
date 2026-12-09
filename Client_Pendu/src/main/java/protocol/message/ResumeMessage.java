@@ -4,34 +4,19 @@ import protocol.enumMessage.MessageType;
 
 import java.util.Objects;
 
-/**
- * Classe permettant au client de reprendre un jeu non terminé
- */
+
 
 public class ResumeMessage implements Message{
-    /**
-     * Identifiant de la requête
-     */
+
     private int requestId;
-    /**
-     * Identifiant de la session
-     */
+
     private String sessionId;
-    /**
-     * Type du message
-     */
+
     private static final MessageType TYPE=MessageType.RESUME;
-    /**
-     * Nom du joueur
-     */
+
     String playerName;
 
-    /**
-     * Constructeur de la classe ResumeMessage
-     * @param requestId l'identifiant de la requête
-     * @param sessionId l'identifiant de la session
-     * @param playerName le nom du joueur
-     */
+
     public ResumeMessage(int requestId, String sessionId, String playerName) {
         if(requestId<0||requestId==0){
             throw new IllegalArgumentException("requestId must be positive");
@@ -47,18 +32,12 @@ public class ResumeMessage implements Message{
         this.playerName = playerName;
     }
 
-    /**
-     * Permet de récupérer l'identifiant de la session
-     * @return l'identifiant de la session
-     */
+
     public String getSessionId() {
         return sessionId;
     }
 
-    /**
-     * Permet de récupérer le nom du joueur
-     * @return le nom du joueur
-     */
+
     public String getPlayerName() {
         return playerName;
     }
@@ -73,11 +52,7 @@ public class ResumeMessage implements Message{
         return requestId;
     }
 
-    /**
-     * Compare deux ResumeMessage
-     * @param o   la référence objet
-     * @return true si les ResumeMessage sont identiques, false sinon
-     */
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -85,10 +60,7 @@ public class ResumeMessage implements Message{
         return requestId == that.requestId && Objects.equals(sessionId, that.sessionId) && Objects.equals(playerName, that.playerName);
     }
 
-    /**
-     * Permet de convertir un ResumeMessage en String
-     * @return le ResumeMessage en String
-     */
+
     @Override
     public String toString() {
         return "ResumeMessage{" +
@@ -98,10 +70,7 @@ public class ResumeMessage implements Message{
                 '}';
     }
 
-    /**
-     * Permet d'hacher un ResumeMessage
-     * @return l'hash du ResumeMessage
-     */
+
     @Override
     public int hashCode() {
         return Objects.hash(requestId, sessionId, playerName);

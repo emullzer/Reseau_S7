@@ -7,59 +7,30 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Classe permettant au client de recevoir les informations du jeu
- */
+
 public class StateMessage implements Message {
-    /**
-     * type du message
-     */
+
     private static final MessageType TYPE = MessageType.STATE;
 
-    /**
-     * Identifiant de la requête
-     */
+
     private final int requestId;
-    /**
-     * Identifiant de la session
-     */
+
     private final String sessionId;
-    /**
-     * Statut du jeu (IN_PROGRESS, WIN, LOSE, ABORTED)
-     */
+
+     //statut du jeu (IN_PROGRESS, WIN, LOSE)
     private final MessageState state;
-    /**
-     * Mot masqué
-     */
+
     private final String word;
-    /**
-     * Lettres déjà essayées
-     */
+
     private final List<Character> triedLetters;
-    /**
-     * Nombre de tentatives restantes
-     */
+
     private final int remainingAttempts;
-    /**
-     * Mot révélé présent uniquement si la partie est perdue
-     */
+
     private final String revealedWord;
-    /**
-     * Temps restant en secondes (optionnel, envoyé par le serveur à chaque tick)
-     */
+
     private final Integer remainingSeconds;
 
-    /**
-     * Constructeur complet de StateMessage
-     * @param requestId identifiant de la requête
-     * @param sessionId identifiant de la session
-     * @param state statut du jeu
-     * @param word mot masqué
-     * @param triedLetters lettres déjà essayées
-     * @param remainingAttempts nombre de tentatives restantes
-     * @param revealedWord mot révélé, ou null s'il est absent
-     * @param remainingSeconds temps restant en secondes, ou null s'il est absent
-     */
+
     public StateMessage(int requestId, String sessionId, MessageState state, String word,
                         List<Character> triedLetters, int remainingAttempts, String revealedWord, Integer remainingSeconds) {
         if (requestId <= 0) {
@@ -96,87 +67,50 @@ public class StateMessage implements Message {
         this.remainingSeconds = remainingSeconds;
     }
 
-    /**
-     * Constructeur sans mot révélé ni timer
-     * @param requestId identifiant de la requête
-     * @param sessionId identifiant de la session
-     * @param state statut du jeu
-     * @param word mot masqué
-     * @param triedLetters lettres déjà essayées
-     * @param remainingAttempts nombre de tentatives restantes
-     */
+//sans mot révélé ni timer
     public StateMessage(int requestId, String sessionId, MessageState state, String word,
                         List<Character> triedLetters, int remainingAttempts) {
         this(requestId, sessionId, state, word, triedLetters, remainingAttempts, null, null);
     }
 
-    /**
-     * Constructeur sans mot révélé mais avec timer
-     * @param requestId identifiant de la requête
-     * @param sessionId identifiant de la session
-     * @param state statut du jeu
-     * @param word mot masqué
-     * @param triedLetters lettres déjà essayées
-     * @param remainingAttempts nombre de tentatives restantes
-     * @param remainingSeconds temps restant en secondes
-     */
+
+    //sans mot révélé mais avec timer
     public StateMessage(int requestId, String sessionId, MessageState state, String word,
                         List<Character> triedLetters, int remainingAttempts, Integer remainingSeconds) {
         this(requestId, sessionId, state, word, triedLetters, remainingAttempts, null, remainingSeconds);
     }
 
-    /**
-     * Retourne le statut du jeu
-     * @return le statut du jeu
-     */
+
     public MessageState getState() {
         return state;
     }
 
-    /**
-     * Retourne le mot masqué
-     * @return le mot masqué
-     */
+
     public String getWord() {
         return word;
     }
 
-    /**
-     * Retourne les lettres essayées (liste non modifiable)
-     * @return les lettres essayées
-     */
+
     public List<Character> getTriedLetters() {
         return triedLetters;
     }
 
-    /**
-     * Retourne le nombre de tentatives restantes
-     * @return le nombre de tentatives restantes
-     */
+
     public int getRemainingAttempts() {
         return remainingAttempts;
     }
 
-    /**
-     * Retourne l'identifiant de la session
-     * @return l'identifiant de la session
-     */
+
     public String getSessionId() {
         return sessionId;
     }
 
-    /**
-     * Retourne le mot révélé, présent uniquement si la partie est perdue
-     * @return le mot révélé, ou Optional.empty() s'il est absent
-     */
+    //présent que si on a perdu
     public Optional<String> getRevealedWord() {
         return Optional.ofNullable(revealedWord);
     }
 
-    /**
-     * Retourne le temps restant en secondes
-     * @return le temps restant en secondes, ou Optional.empty() s'il est absent
-     */
+    //le temps restant
     public Optional<Integer> getRemainingSeconds() {
         return Optional.ofNullable(remainingSeconds);
     }
@@ -191,11 +125,7 @@ public class StateMessage implements Message {
         return requestId;
     }
 
-    /**
-     * Compare deux StateMessage
-     * @param o l'objet à comparer
-     * @return true si les StateMessage sont identiques, false sinon
-     */
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -210,20 +140,14 @@ public class StateMessage implements Message {
                 && Objects.equals(remainingSeconds, that.remainingSeconds);
     }
 
-    /**
-     * Calcule le hash d'un StateMessage
-     * @return le hash du StateMessage
-     */
+
     @Override
     public int hashCode() {
         return Objects.hash(requestId, sessionId, state, word, triedLetters,
                 remainingAttempts, revealedWord, remainingSeconds);
     }
 
-    /**
-     * Convertit un StateMessage en String
-     * @return le StateMessage en String
-     */
+
     @Override
     public String toString() {
         return "StateMessage{" +

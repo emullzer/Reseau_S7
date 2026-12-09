@@ -4,9 +4,8 @@ import protocol.enumMessage.MessageType;
 
 import java.util.Objects;
 
-/**
- * Message envoyé par le serveur pour contrôler l'interface utilisateur du client
- */
+
+//message envoyé par le serveur pour contrôler l'interface
 public class UIStateMessage implements Message {
     private static final MessageType TYPE = MessageType.UI_STATE;
 
@@ -19,7 +18,7 @@ public class UIStateMessage implements Message {
     private final boolean joinRoomEnabled;
     private final boolean resumeEnabled;
     private final boolean quitGameEnabled;
-    private final String screen; // "CONNECT" ou "GAME"
+    private final String screen; //CONNECT ou GAME
 
     public UIStateMessage(int requestId, String sessionId, boolean keyboardEnabled,
                           boolean chatEnabled, boolean newGameEnabled, boolean createRoomEnabled,

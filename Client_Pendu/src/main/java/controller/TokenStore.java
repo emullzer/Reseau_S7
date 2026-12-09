@@ -26,6 +26,7 @@ public class TokenStore {
 
     private final Path filePath;
 
+    //path ou on met le token iici
     public TokenStore() {
         this(Path.of(System.getProperty("user.home"), ".pendu_token.txt"));
     }
