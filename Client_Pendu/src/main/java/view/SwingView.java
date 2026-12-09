@@ -24,12 +24,12 @@ import java.util.Map;
 
 public class SwingView implements GameView {
 
-    private static final String DEFAULT_HOST = "127.0.0.1";
+    private static final String DEFAULT_HOST = "172.20.10.3";
     private static final int DEFAULT_PORT = 5001;
 
     private static final String CARD_CONNECT = "connect";
     private static final String CARD_GAME = "game";
-    private static final int MAX_ATTEMPTS = 6;
+    private static final int MAX_ATTEMPTS = 6; //defini ici ?
 
     private final JFrame frame = new JFrame("Jeu du pendu");
     private final CardLayout cards = new CardLayout();
