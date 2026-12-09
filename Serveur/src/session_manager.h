@@ -25,7 +25,6 @@ struct GameSession {
     bool timer_on = false;
     Clock::time_point deadline{};
     Clock::time_point last_tick{};
-    //Pour définir les request_id
     int last_rid = 1;
 
     explicit GameSession(Hangman g, bool multi = false)

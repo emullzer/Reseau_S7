@@ -116,7 +116,7 @@ std::vector<std::string> SessionManager::remove_client(const std::shared_ptr<con
  */
 std::string SessionManager::generate_token() {
     static const char HEXA[] = "0123456789abcdef";
-    std::random_device rd; //TODO peut etre changer de methode, pas assez securise
+    std::random_device rd;
     std::string token;
     token.reserve(32); // allouer memoire
     for (int i = 0; i < 4; ++i) {

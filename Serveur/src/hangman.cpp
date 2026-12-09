@@ -8,6 +8,7 @@
 Hangman::Hangman(const std::string& secret) : secret_(secret) {}
 
 Outcome Hangman::guess(char raw) {
+    //unsigned pour eviter crash avec isalpha et toupper
     unsigned char u = static_cast<unsigned char>(raw);
     if (!isalpha(u)) return Outcome::INVALID_LETTER;
 
@@ -63,10 +64,7 @@ bool Hangman::is_over() const {
     return is_won() || is_lost();
 }
 
-/**
- *
- * @return STATE si la partie est gagnée/en cours; LOSE si
- */
+
 Outcome Hangman::lose_life() {
     ++errors_;
     return is_lost() ? Outcome::LOSE : Outcome::STATE;

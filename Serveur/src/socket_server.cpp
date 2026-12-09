@@ -17,11 +17,13 @@ serverSocket::~serverSocket() {
 bool serverSocket::start() {
     addrinfo hints;
     memset(&hints, 0, sizeof hints);
+    //accepte ipv4 et v6
     hints.ai_family   = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags    = AI_PASSIVE;
 
     addrinfo* res = nullptr;
+    //puisque nullptr, on accepte toutes les adresses
     int rc = getaddrinfo(nullptr, port_, &hints, &res);
     if (rc != 0) {
         fprintf(stderr, "getaddrinfo : %s\n", gai_strerror(rc));
@@ -35,9 +37,11 @@ bool serverSocket::start() {
         return false;
     }
 
+    //reutiliser le port si serveur relance apres ferme
     int yes = 1;
     setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
 
+    //associe socket et adresse IP/port
     if (bind(fd_, res->ai_addr, res->ai_addrlen) < 0) {
         perror("bind");
         freeaddrinfo(res);
@@ -45,6 +49,7 @@ bool serverSocket::start() {
     }
     freeaddrinfo(res);
 
+    //mode ecoute
     if (listen(fd_, SOMAXCONN) < 0) {
         perror("listen");
         return false;
