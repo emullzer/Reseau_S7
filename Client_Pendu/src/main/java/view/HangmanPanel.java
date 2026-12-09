@@ -12,13 +12,20 @@ public class HangmanPanel extends JPanel {
 
     private static final int STAGES = 6;
 
-    private final int maxAttempts;
     private int errors;
 
+    private int maxAttempts;
+
     public HangmanPanel(int maxAttempts) {
-        this.maxAttempts = maxAttempts;
+        this.maxAttempts = Math.max(1, maxAttempts);
         setPreferredSize(new Dimension(300, 320));
         setBackground(Color.WHITE);
+    }
+
+    public void setMaxAttempts(int maxAttempts) {
+        this.maxAttempts = Math.max(1, maxAttempts);
+        this.errors = 0;
+        repaint();
     }
 
     public void setErrors(int errors) {

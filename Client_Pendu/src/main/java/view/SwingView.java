@@ -29,7 +29,8 @@ public class SwingView implements GameView {
 
     private static final String CARD_CONNECT = "connect";
     private static final String CARD_GAME = "game";
-    private static final int MAX_ATTEMPTS = 6; //defini ici ?
+    private int maxAttempts = 0;
+    private final HangmanPanel hangmanPanel = new HangmanPanel(6);
 
     private final JFrame frame = new JFrame("Jeu du pendu");
     private final CardLayout cards = new CardLayout();
@@ -43,7 +44,6 @@ public class SwingView implements GameView {
     private final JButton resumeWithTokenButton = new JButton("Reprendre avec token");
     private final JLabel connectStatus = new JLabel(" ");
 
-    private final HangmanPanel hangmanPanel = new HangmanPanel(MAX_ATTEMPTS);
     private final JLabel wordLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel roomLabel = new JLabel("Mode : -");
     private final JTextField tokenDisplayField = new JTextField("-", 16);
@@ -67,6 +67,7 @@ public class SwingView implements GameView {
     private boolean playing;
     private List<Character> lastTried = List.of();
 
+    //créer les deux écrans CONNECT ou GAME, configure la fenêtre et désactive les boutons de partie et le chat
     public SwingView() {
         root.add(buildConnectPanel(), CARD_CONNECT);
         root.add(buildGamePanel(), CARD_GAME);
@@ -82,14 +83,17 @@ public class SwingView implements GameView {
         chatSendButton.setEnabled(false);
     }
 
+    //rend la fenetre visible
     public void show() {
         frame.setVisible(true);
     }
 
+    //met le texte Code : room ou Mode : Solo
     public void setRoomInfo(String info) {
         SwingUtilities.invokeLater(() -> roomLabel.setText(info));
     }
 
+    //Affiche le token ou -
     public void setTokenInfo(String token) {
         SwingUtilities.invokeLater(() -> {
             String value = (token == null || token.isBlank()) ? "-" : token;
@@ -98,6 +102,7 @@ public class SwingView implements GameView {
         });
     }
 
+    //prérempli les infos avant la connexion si on les a
     public void prefillConnection(String host, int port, String playerName, String token) {
         SwingUtilities.invokeLater(() -> {
             if (host != null && !host.isBlank()) {
@@ -115,6 +120,7 @@ public class SwingView implements GameView {
         });
     }
 
+    //ajoute une ligne au chat et fais défiler vers le bas
     public void appendChat(String sender, String message) {
         SwingUtilities.invokeLater(() -> {
             chatArea.append(sender + " : " + message + "\n");
@@ -122,10 +128,12 @@ public class SwingView implements GameView {
         });
     }
 
+    //permet de vider le chat
     public void clearChat() {
         SwingUtilities.invokeLater(() -> chatArea.setText(""));
     }
 
+    //permet d'afficher le timer
     public void showTimer(int seconds) {
         SwingUtilities.invokeLater(() -> {
             timerLabel.setText("Temps : " + seconds + " s");
@@ -133,23 +141,23 @@ public class SwingView implements GameView {
         });
     }
 
+    //permet d'avoir les éléments dispo sur l'affichage
     public void applyUIState(boolean keyboardEnabled, boolean chatEnabled, boolean newGameEnabled,
                              boolean createRoomEnabled, boolean joinRoomEnabled, boolean resumeEnabled,
                              boolean quitGameEnabled, String screen) {
         SwingUtilities.invokeLater(() -> {
-            // Mettre à jour l'état des boutons du clavier
+
             for (JButton button : keys.values()) {
                 button.setEnabled(keyboardEnabled);
             }
-            // Mettre à jour l'état du chat
+
             chatInput.setEnabled(chatEnabled);
             chatSendButton.setEnabled(chatEnabled);
-            // Mettre à jour l'état des boutons de jeu
             newGameButton.setEnabled(newGameEnabled);
             createRoomButton.setEnabled(createRoomEnabled);
             joinRoomButton.setEnabled(joinRoomEnabled);
             quitGameButton.setEnabled(quitGameEnabled);
-            // Afficher l'écran approprié
+            //pour afficher le bon écran
             if ("CONNECT".equals(screen)) {
                 cards.show(root, CARD_CONNECT);
             } else if ("GAME".equals(screen)) {
@@ -158,11 +166,13 @@ public class SwingView implements GameView {
         });
     }
 
+    //
     @Override
     public void setListener(ViewListener listener) {
         this.listener = listener;
     }
 
+    //faire l'affichage de la connexion en court
     @Override
     public void showConnecting() {
         SwingUtilities.invokeLater(() -> {
@@ -172,9 +182,11 @@ public class SwingView implements GameView {
         });
     }
 
+    //remet l'affichage à zero et l'affiche
     @Override
     public void showConnected() {
         SwingUtilities.invokeLater(() -> {
+
             connectButton.setEnabled(true);
             connectStatus.setText(" ");
             playing = false;
@@ -187,6 +199,7 @@ public class SwingView implements GameView {
             timerLabel.setText("Temps : -");
             timerLabel.setForeground(Color.BLACK);
             hangmanPanel.setErrors(0);
+            maxAttempts = 0;
             chatArea.setText("");
             chatInput.setEnabled(false);
             chatSendButton.setEnabled(false);
@@ -199,16 +212,21 @@ public class SwingView implements GameView {
         });
     }
 
+    //met à jour le state
     @Override
     public void showState(String word, List<Character> triedLetters, int remainingAttempts) {
         List<Character> tried = List.copyOf(triedLetters);
         SwingUtilities.invokeLater(() -> {
             playing = true;
             lastTried = tried;
+            if (maxAttempts == 0) {
+                maxAttempts = remainingAttempts;
+                hangmanPanel.setMaxAttempts(maxAttempts);
+            }
             wordLabel.setText(spaced(word));
             attemptsLabel.setText("Essais restants : " + remainingAttempts);
             triedLabel.setText("Lettres jouées : " + (tried.isEmpty() ? "-" : joined(tried)));
-            hangmanPanel.setErrors(MAX_ATTEMPTS - remainingAttempts);
+            hangmanPanel.setErrors(maxAttempts - remainingAttempts);
             chatInput.setEnabled(true);
             chatSendButton.setEnabled(true);
             newGameButton.setEnabled(false);
@@ -221,6 +239,7 @@ public class SwingView implements GameView {
         });
     }
 
+    //permet d'afficher une erreur
     @Override
     public void showError(String message) {
         SwingUtilities.invokeLater(() -> {
@@ -232,6 +251,7 @@ public class SwingView implements GameView {
         });
     }
 
+    //affichage quand connexion perdue
     @Override
     public void showDisconnected(String reason) {
         SwingUtilities.invokeLater(() -> {
@@ -250,9 +270,14 @@ public class SwingView implements GameView {
         });
     }
 
+    //affiche gagné ou perdu avec le mot
     @Override
     public void showGameOver(boolean won, String word) {
         SwingUtilities.invokeLater(() -> {
+            if (!won && maxAttempts > 0) {
+                hangmanPanel.setErrors(maxAttempts);
+            }
+            maxAttempts = 0;
             playing = false;
             refreshKeys();
             newGameButton.setEnabled(true);
@@ -271,6 +296,7 @@ public class SwingView implements GameView {
         });
     }
 
+    //créé l'écran de connexion et connecte ses événements
     private JPanel buildConnectPanel() {
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
         form.add(new JLabel("Serveur (IP:port) :"));
@@ -301,6 +327,7 @@ public class SwingView implements GameView {
         return panel;
     }
 
+    //créé l'écran de jeu et branche ses événement
     private JPanel buildGamePanel() {
         wordLabel.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
         wordLabel.setBorder(BorderFactory.createEmptyBorder(15, 10, 15, 10));
@@ -411,7 +438,7 @@ public class SwingView implements GameView {
         panel.add(south, BorderLayout.SOUTH);
         return panel;
     }//
-
+    //permet de découper IP et port et appliquer les valeurs par défaut quand on lance l'interface
     private String[] parseHostPort() {
         String hostPortInput = hostField.getText().trim();
         String host = DEFAULT_HOST;
@@ -435,6 +462,7 @@ public class SwingView implements GameView {
         return new String[]{host, String.valueOf(port)};
     }
 
+    //permet de vérifier le pseudo, le listener et onConnect
     private void connectClicked() {
         String name = nameField.getText().trim();
         if (name.isEmpty()) {
@@ -448,6 +476,7 @@ public class SwingView implements GameView {
         }
     }
 
+    //vérifie pseudo et token puis onResumeWithToken
     private void resumeWithTokenClicked() {
         String name = nameField.getText().trim();
         String token = tokenField.getText().trim();
@@ -462,6 +491,7 @@ public class SwingView implements GameView {
         }
     }
 
+    //désactive le clavier puis onLetter
     private void letterClicked(char letter) {
         for (JButton button : keys.values()) {
             button.setEnabled(false);
@@ -471,6 +501,7 @@ public class SwingView implements GameView {
         }
     }
 
+    //pour les tests
     private void rawClicked() {
         String line = JOptionPane.showInputDialog(frame, "Ligne à envoyer telle quelle :");
         if (line != null && listener != null) {
@@ -478,18 +509,19 @@ public class SwingView implements GameView {
         }
     }
 
+    //active une touche si une  game est en cours et que la lettre n'a pas été jouer
     private void refreshKeys() {
         for (Map.Entry<Character, JButton> entry : keys.entrySet()) {
             boolean enabled = playing && !lastTried.contains(entry.getKey());
             entry.getValue().setEnabled(enabled);
         }
     }
-
+    //texte et couleur de la ligne de statut
     private void setStatus(String text, Color color) {
         statusLabel.setForeground(color);
         statusLabel.setText(text);
     }
-
+    //permet d'espacer les lettre par exemple _AB_ devient _ A B _ pour le mot masqué
     private String spaced(String word) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < word.length(); i++) {
@@ -501,6 +533,8 @@ public class SwingView implements GameView {
         return sb.toString();
     }
 
+
+    //permet d'ajouter une lettre aux lettres jouées
     private String joined(List<Character> letters) {
         StringBuilder sb = new StringBuilder();
         for (char c : letters) {
