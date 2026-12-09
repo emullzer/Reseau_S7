@@ -22,7 +22,7 @@ Outcome Hangman::guess(char raw) {
     ++errors_;
     return errors_ >= kMaxErrors ? Outcome::LOSE : Outcome::STATE;
 }
-
+//cacher mot
 std::string Hangman::mask() const {
     std::string out;
     for (char c : secret_) {

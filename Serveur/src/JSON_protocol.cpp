@@ -68,6 +68,7 @@ std::string timer_reply(int rid, const std::string& sid, int remaining) {
     return m.dump();
 }
 
+//Made By Aurelien
 std::string ui_state_reply(int rid, const std::string& sid, bool keyboard_enabled, bool chat_enabled,
                             bool new_game_enabled, bool create_room_enabled, bool join_room_enabled,
                             bool resume_enabled, bool quit_game_enabled, UIScreen screen) {
@@ -182,7 +183,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         session->last_rid = rid.get<int>();
         session->start_timer();
         sender->send_line(state_reply(rid, nsid, *session));
-        // Envoyer l'UI_STATE : clavier activé, chat activé, autres boutons désactivés, quitter la partie activé, écran GAME
+
         broadcast(*session, ui_state_reply(rid.get<int>(), nsid, true, true, false, false, false, false, true, UIScreen::GAME));
         return;
     }
@@ -217,7 +218,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         std::string code = sessions_.create_room(sender, name);
         sessions_.find(code)->last_rid = rid.get<int>();
         sender->send_line(state_reply(rid, code, *sessions_.find(code)));
-        // Envoyer l'UI_STATE : clavier désactivé (en attente), chat activé, quitter la partie activé
+
         broadcast(*sessions_.find(code), ui_state_reply(rid.get<int>(), code, false, true, false, false, false, false, true, UIScreen::GAME));
         return;
     }
@@ -241,7 +242,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             session->stop_timer();
         }
         broadcast(*session, state_reply(rid, code, *session));
-        // Envoyer l'UI_STATE : clavier activé seulement si 2 joueurs présents, chat activé, quitter la partie toujours activé
+
         broadcast(*session, ui_state_reply(rid.get<int>(), code, can_play, true, false, false, false, false, true, UIScreen::GAME));
         return;
     }
@@ -267,7 +268,7 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
             if (session->current_turn >= clients.size()) session->current_turn = 0;
             notify_room_paused(*session, lookup_sid);
         }
-        // Envoyer UI_STATE au client pour retourner au menu (tous les boutons activés, clavier désactivé)
+
         sender->send_line(ui_state_reply(rid.get<int>(), lookup_sid, false, false, true, true, true, false, false, UIScreen::GAME));
         return;
     }
@@ -376,7 +377,6 @@ void JSONProtocol::handle(const std::string& line, const std::shared_ptr<connexi
         else session->start_timer();
 
         broadcast(*session, state_reply(rid, sid, *session));
-        // Envoyer l'UI_STATE : toujours clavier et chat activés pendant la partie, quitter la partie activé seulement si jeu en cours
         bool keyboard = !session->game.is_over();
         broadcast(*session, ui_state_reply(rid.get<int>(), sid, keyboard, true, false, false, false, false, keyboard, UIScreen::GAME));
         return;
